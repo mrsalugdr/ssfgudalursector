@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSF Gudalur Sector | Master Control Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input, select, textarea, a {
+      touch-action: manipulation;
+    }
+    .admin-bg {
+      background: radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.25), transparent 50%),
+                  linear-gradient(135deg, #022c22 0%, #064e3b 52%, #0f172a 100%);
+    }
+    .nav-active {
+      background-color: #ecfdf5;
+      color: #047857;
+      font-weight: 700;
+      border-right: 3px solid #059669;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- SUPER ADMIN LOGIN SCREEN -->
+  <div id="adminLoginView" class="min-h-screen admin-bg flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 p-7 sm:p-9">
+      <div class="flex flex-col items-center text-center mb-7">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/30 mb-4">
+          <i data-lucide="shield" class="w-7 h-7"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">SSF Gudalur Sector</h1>
+        <p class="text-sm font-semibold text-emerald-700 mt-1">Sector Master Control Hub</p>
+      </div>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Admin Email</label>
+          <input id="adminEmailInput" type="email" required value="mrsalugdr@gmail.com" placeholder="mrsalugdr@gmail.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Password</label>
+          <input id="adminPasswordInput" type="password" required placeholder="Enter Admin Password" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div id="adminLoginError" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-700"></div>
+        <button type="submit" id="adminSignInBtn" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2">
+          <span>Access Control Hub</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <span id="adminFirebaseBadge" class="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          gudalur-sector-hub
+        </span>
+        <span class="font-semibold text-slate-400">Super Admin</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUPER ADMIN WORKSPACE -->
+  <div id="adminWorkspace" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Top Bar -->
+    <header class="lg:hidden no-print sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <button onclick="openAdminMobileNav()" class="p-2 rounded-xl border border-slate-200 text-slate-700">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div>
+          <h2 class="text-sm font-extrabold text-slate-900">SSF Gudalur Sector</h2>
+          <p class="text-[11px] font-semibold text-emerald-700">Master Control Hub</p>
+        </div>
+      </div>
+      <button onclick="signOutAdmin()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-xs font-bold text-slate-700">
+        Logout
+      </button>
+    </header>
+
+    <div id="adminMobileBackdrop" onclick="closeAdminMobileNav()" class="fixed inset-0 bg-slate-900/40 z-40 hidden pointer-events-none lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="adminSidebar" class="no-print fixed lg:static inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col">
+      <div class="p-5 border-b border-slate-100">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold shadow-sm">
+              SSF
+            </div>
+            <div>
+              <h1 class="text-base font-extrabold text-slate-900 leading-tight">SSF Gudalur Sector</h1>
+              <p class="text-[11px] font-semibold text-emerald-700">Super Admin Hub</p>
+            </div>
+          </div>
+          <button onclick="closeAdminMobileNav()" class="lg:hidden p-1.5 rounded-lg text-slate-400">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="mt-4 px-3 py-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-900 truncate" id="adminLoggedEmail">mrsalugdr@gmail.com</span>
+          <span id="adminSyncPill" class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold">LIVE</span>
+        </div>
+      </div>
+
+      <!-- Clean Sidebar Navigation (No fake numeric count badges) -->
+      <nav class="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
+        <button data-atab="projects" onclick="switchAdminTab('projects')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+          <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+          <span>Projects</span>
+        </button>
+        <button data-atab="members" onclick="switchAdminTab('members')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Members Directory</span>
+        </button>
+        <button data-atab="committee" onclick="switchAdminTab('committee')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+          <i data-lucide="award" class="w-4 h-4"></i>
+          <span>Committee & Wings</span>
+        </button>
+        <button data-atab="units" onclick="switchAdminTab('units')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+          <i data-lucide="map-pin" class="w-4 h-4"></i>
+          <span>Units</span>
+        </button>
+        <button data-atab="outreach" onclick="switchAdminTab('outreach')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>WhatsApp & IG Outreach</span>
+        </button>
+        <button data-atab="schedules" onclick="switchAdminTab('schedules')" class="anav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+          <span class="flex items-center gap-3">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+            <span>Schedules & Alerts</span>
+          </span>
+          <span id="adminDueTodayBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">0</span>
+        </button>
+        <button data-atab="leaders" onclick="switchAdminTab('leaders')" class="anav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+          <span>Leader Access & Sync</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-100">
+        <button onclick="signOutAdmin()" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-xs font-bold text-slate-700 transition flex items-center justify-center gap-2">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <p class="text-xs font-bold text-slate-500 uppercase">Total Members</p>
+          <p id="statTotalMembers" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <p class="text-xs font-bold text-slate-500 uppercase">Active Projects</p>
+          <p id="statActiveProjects" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <p class="text-xs font-bold text-slate-500 uppercase">Sector Units</p>
+          <p id="statTotalUnits" class="text-2xl font-extrabold text-slate-900 mt-1">10</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <p class="text-xs font-bold text-slate-500 uppercase">Leader Accounts</p>
+          <p id="statLeaderAccounts" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- TAB 1: PROJECTS -->
+      <section id="atab-projects" class="space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Sector & Unit Projects</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Create projects, track task checklists, review unit photo proofs, and export PDF reports.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <div class="inline-flex rounded-xl bg-slate-200/70 p-1">
+              <button onclick="setAdminProjectFilter('all')" data-apf="all" class="apf-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs">All</button>
+              <button onclick="setAdminProjectFilter('running')" data-apf="running" class="apf-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">Running</button>
+              <button onclick="setAdminProjectFilter('upcoming')" data-apf="upcoming" class="apf-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">Upcoming</button>
+              <button onclick="setAdminProjectFilter('completed')" data-apf="completed" class="apf-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">Completed</button>
+            </div>
+            <button onclick="openProjectModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>New Project</span>
+            </button>
+            <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="file-down" class="w-4 h-4"></i>
+              <span>Download PDF</span>
+            </button>
+          </div>
+        </div>
+        <div id="adminProjectsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB 2: MEMBERS DIRECTORY -->
+      <section id="atab-members" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Members Directory</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Manage sector members, employment info, and Excel/CSV bulk imports.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <label class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer inline-flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>Import Excel/CSV</span>
+              <input type="file" accept=".xlsx,.xls,.csv" onchange="importMembersExcel(event)" class="hidden" />
+            </label>
+            <button onclick="openAdminMemberModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Add Member</span>
+            </button>
+            <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="file-down" class="w-4 h-4"></i>
+              <span>Download PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 flex flex-col sm:flex-row gap-3 no-print">
+          <input id="adminMemberSearch" oninput="renderAdminMembers()" type="text" placeholder="Search members by name, unit, phone, or blood group..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+          <select id="adminMemberUnitFilter" onchange="renderAdminMembers()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white">
+            <option value="all">All Units</option>
+          </select>
+        </div>
+
+        <div id="adminMembersGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- TAB 3: COMMITTEE & WINGS -->
+      <section id="atab-committee" class="hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Committee & Wings</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Assign office bearers to Sector Executive & Wing portfolios.</p>
+          </div>
+          <button onclick="openCommitteeModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add Portfolio</span>
+          </button>
+        </div>
+        <div id="adminCommitteeGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB 4: UNITS -->
+      <section id="atab-units" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Gudalur Sector Units</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Manage active local units across Gudalur Sector.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="newUnitNameInput" type="text" placeholder="New Unit Name" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" />
+            <button onclick="addNewUnit()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Add Unit</button>
+          </div>
+        </div>
+        <div id="adminUnitsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- TAB 5: OUTREACH -->
+      <section id="atab-outreach" class="hidden space-y-5">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">WhatsApp & Instagram Outreach</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Broadcast rapid circulars to unit leaders and members.</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <textarea id="adminOutreachMsg" rows="3" class="w-full rounded-xl border border-slate-200 p-3 text-sm">Assalamu Alaikum {name}, important update from SSF Gudalur Sector Committee.</textarea>
+          <div id="adminOutreachList" class="divide-y divide-slate-100 max-h-96 overflow-y-auto"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: SCHEDULES & ALERTS -->
+      <section id="atab-schedules" class="hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Schedules & Alerts</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Set sector meetings and recurring reminders.</p>
+          </div>
+          <button onclick="openScheduleModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>New Alert</span>
+          </button>
+        </div>
+        <div id="adminSchedulesList" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB 7: LEADER ACCESS & SYNC -->
+      <section id="atab-leaders" class="hidden space-y-6">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">Leader Access & Permission Controls</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Create Unit Leader, Sector Wing Leader, or Sector Executive credentials and toggle individual portal features ON/OFF.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Create Leader Form -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900">Create / Update Leader Account</h3>
+            <form onsubmit="saveLeaderAccount(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Leader Display Name *</label>
+                <input id="laName" type="text" required placeholder="e.g., Salmanul Faris (Gudalur Unit)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Login User ID *</label>
+                  <input id="laUserId" type="text" required placeholder="e.g., gdr_unit1" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Password *</label>
+                  <input id="laPassword" type="text" required placeholder="e.g., 570311" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Role Scope *</label>
+                <select id="laScopeType" onchange="toggleLeaderScopeSelector()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white">
+                  <option value="unit">Unit Leader (Locked to Single Unit)</option>
+                  <option value="wing">Sector Wing Leader (Wing Portfolio)</option>
+                  <option value="sector">Sector Executive / Leader (All Units)</option>
+                </select>
+              </div>
+
+              <div id="laUnitWrapper">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Assigned Unit *</label>
+                <select id="laAssignedUnit" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+              </div>
+
+              <div id="laWingWrapper" class="hidden">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Assigned Sector Wing *</label>
+                <select id="laAssignedWing" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+              </div>
+
+              <div class="pt-2 border-t border-slate-100 space-y-2">
+                <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Feature Switches (ON / OFF)</p>
+                <label class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>View & Update Projects / Upload Proof</span>
+                  <input id="permViewProjects" type="checkbox" checked class="rounded text-emerald-600" />
+                </label>
+                <label class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>View Members Directory</span>
+                  <input id="permViewMembers" type="checkbox" checked class="rounded text-emerald-600" />
+                </label>
+                <label class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>Add New Members</span>
+                  <input id="permAddMembers" type="checkbox" checked class="rounded text-emerald-600" />
+                </label>
+                <label class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>Edit Members</span>
+                  <input id="permEditMembers" type="checkbox" class="rounded text-emerald-600" />
+                </label>
+                <label class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>Delete Members</span>
+                  <input id="permDeleteMembers" type="checkbox" class="rounded text-emerald-600" />
+                </label>
+                <label class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>Download PDF Reports</span>
+                  <input id="permDownloadPdf" type="checkbox" checked class="rounded text-emerald-600" />
+                </label>
+                <label class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>View Committee & Wings</span>
+                  <input id="permViewCommittee" type="checkbox" checked class="rounded text-emerald-600" />
+                </label>
+                <label class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>WhatsApp & IG Outreach</span>
+                  <input id="permOutreach" type="checkbox" class="rounded text-emerald-600" />
+                </label>
+                <label class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>Schedules & Alerts</span>
+                  <input id="permSchedules" type="checkbox" checked class="rounded text-emerald-600" />
+                </label>
+              </div>
+
+              <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                Save Leader Credentials & Sync
+              </button>
+            </form>
+          </div>
+
+          <!-- Active Leader Accounts List -->
+          <div class="lg:col-span-7 space-y-3">
+            <h3 class="text-base font-extrabold text-slate-900">Active Leader Credentials</h3>
+            <div id="leaderAccountsList" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- PROJECT MODAL -->
+  <div id="projectModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Create Project</h3>
+        <button onclick="closeProjectModal()" class="p-1.5 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveNewProject(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Project Title *</label>
+          <input id="pTitle" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Status</label>
+            <select id="pStatus" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="running">Running</option>
+              <option value="upcoming">Upcoming</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Due Date</label>
+            <input id="pDueDate" type="date" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Target Unit</label>
+            <select id="pTargetUnit" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Sector Wing</label>
+            <select id="pWing" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Description</label>
+          <textarea id="pDesc" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Checklist Tasks (Comma-separated)</label>
+          <input id="pChecklist" type="text" placeholder="Poster release, Unit circular, Attendance sheet" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeProjectModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Publish Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MEMBER MODAL -->
+  <div id="adminMemberModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 my-8">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Member Details</h3>
+        <button onclick="closeAdminMemberModal()" class="p-1.5 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveAdminMember(event)" class="space-y-3">
+        <input type="hidden" id="amId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Full Name *</label>
+            <input id="amName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Unit *</label>
+            <select id="amUnit" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Mobile / WhatsApp *</label>
+            <input id="amPhone" type="tel" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Instagram</label>
+            <input id="amInsta" type="text" placeholder="@handle" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Role / Designation</label>
+            <input id="amRole" type="text" placeholder="Member" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Blood Group</label>
+            <input id="amBlood" type="text" placeholder="O+" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Do you have a job?</label>
+          <select id="amHasJob" onchange="toggleAdminJobBox()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+        <div id="amJobBox" class="hidden grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl">
+          <input id="amJobLoc" type="text" placeholder="Job Location" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+          <input id="amJobTime" type="text" placeholder="Job Time" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+          <input id="amJobDays" type="text" placeholder="Working Days" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAdminMemberModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Save Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- COMMITTEE MODAL -->
+  <div id="committeeModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <h3 class="text-lg font-extrabold text-slate-900">Add Committee Portfolio</h3>
+      <form onsubmit="saveCommitteeItem(event)" class="space-y-3">
+        <input id="cName" type="text" required placeholder="Office Bearer Name" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        <input id="cPosition" type="text" required placeholder="Position (e.g., Sector Secretary)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        <select id="cWing" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+        <input id="cPhone" type="tel" placeholder="Mobile Number" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeCommitteeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SCHEDULE MODAL -->
+  <div id="scheduleModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <h3 class="text-lg font-extrabold text-slate-900">Create Schedule / Alert</h3>
+      <form onsubmit="saveScheduleItem(event)" class="space-y-3">
+        <input id="sTitle" type="text" required placeholder="Alert Title" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        <input id="sDate" type="date" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        <select id="sRecurrence" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+          <option value="One-time">One-time</option>
+          <option value="Weekly">Weekly</option>
+          <option value="Monthly">Monthly</option>
+        </select>
+        <textarea id="sMessage" rows="2" placeholder="Reminder note..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeScheduleModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Save Alert</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDI5EF-rVuERIETCCX1Otf2ZsTTZhCwpWU",
+      authDomain: "gudalur-sector-hub.firebaseapp.com",
+      projectId: "gudalur-sector-hub",
+      storageBucket: "gudalur-sector-hub.firebasestorage.app",
+      messagingSenderId: "881510429303",
+      appId: "1:881510429303:web:3dc8921930f2e582f4cc72",
+      measurementId: "G-WTL946VF9J"
+    };
+
+    const STORAGE_KEY = 'ssf_gudalur_hub_state_v1';
+    let db = null;
+    let auth = null;
+    let adminProjectFilter = 'all';
+
+    let masterState = {
+      units: [
+        'Gudalur Town', 'First Mile', 'Makkamoola', 'Thorappalli', 'Padanthara',
+        'Chembakolli', 'Nadugani', 'Devala', 'Pandalur', 'Cherambadi'
+      ],
+      wings: ['Organisation', 'Kalalayam', 'Sahityotsav', 'WEFI Education', 'Daawa', 'Media & PR'],
+      members: [],
+      projects: [],
+      committee: [],
+      schedules: [],
+      leaderAccounts: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) masterState = { ...masterState, ...JSON.parse(raw) };
+      } catch (_) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(masterState));
+      } catch (_) {}
+      if (db) {
+        db.collection('sectorHub').doc('masterState').set(masterState, { merge: true }).catch(err => {
+          console.warn('Firestore sync error:', err);
+        });
+      }
+    }
+
+    function initFirebase() {
+      loadState();
+      if (!firebase.apps.length) {
+        firebase.initializeApp(DEFAULT_FIREBASE_CONFIG);
+      }
+      auth = firebase.auth();
+      db = firebase.firestore();
+
+      auth.onAuthStateChanged(user => {
+        if (user && user.email && user.email.toLowerCase() === 'mrsalugdr@gmail.com') {
+          document.getElementById('adminLoggedEmail').textContent = user.email;
+          document.getElementById('adminLoginView').classList.add('hidden');
+          document.getElementById('adminWorkspace').classList.remove('hidden');
+          subscribeMasterState();
+        }
+      });
+    }
+
+    function subscribeMasterState() {
+      db.collection('sectorHub').doc('masterState').onSnapshot(doc => {
+        if (doc.exists) {
+          masterState = { ...masterState, ...doc.data() };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(masterState));
+        } else {
+          saveState();
+        }
+        renderAllAdminViews();
+      });
+      renderAllAdminViews();
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('adminEmailInput').value.trim();
+      const pwd = document.getElementById('adminPasswordInput').value;
+      const errBox = document.getElementById('adminLoginError');
+      errBox.classList.add('hidden');
+
+      if (email.toLowerCase() !== 'mrsalugdr@gmail.com') {
+        errBox.textContent = 'Access restricted to authorized Super Admin email.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        await auth.signInWithEmailAndPassword(email, pwd);
+      } catch (err) {
+        errBox.textContent = err.message || 'Authentication failed. Check password or Firebase Auth settings.';
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function signOutAdmin() {
+      if (auth) auth.signOut();
+      document.getElementById('adminWorkspace').classList.add('hidden');
+      document.getElementById('adminLoginView').classList.remove('hidden');
+    }
+
+    function switchAdminTab(tab) {
+      ['projects', 'members', 'committee', 'units', 'outreach', 'schedules', 'leaders'].forEach(t => {
+        document.getElementById(`atab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.querySelector(`[data-atab="${t}"]`);
+        if (btn) btn.classList.toggle('nav-active', t === tab);
+      });
+      closeAdminMobileNav();
+      lucide.createIcons();
+    }
+
+    function openAdminMobileNav() {
+      document.getElementById('adminSidebar').classList.remove('-translate-x-full');
+      document.getElementById('adminMobileBackdrop').classList.remove('hidden', 'pointer-events-none');
+    }
+
+    function closeAdminMobileNav() {
+      document.getElementById('adminSidebar').classList.add('-translate-x-full');
+      document.getElementById('adminMobileBackdrop').classList.add('hidden', 'pointer-events-none');
+    }
+
+    function renderAllAdminViews() {
+      populateDropdowns();
+      updateAdminKPIs();
+      renderAdminProjects();
+      renderAdminMembers();
+      renderAdminCommittee();
+      renderAdminUnits();
+      renderAdminOutreach();
+      renderAdminSchedules();
+      renderLeaderAccounts();
+      lucide.createIcons();
+    }
+
+    function populateDropdowns() {
+      const units = masterState.units || [];
+      const wings = masterState.wings || [];
+
+      document.getElementById('adminMemberUnitFilter').innerHTML =
+        '<option value="all">All Units</option>' + units.map(u => `<option value="${u}">${u}</option>`).join('');
+      document.getElementById('amUnit').innerHTML = units.map(u => `<option value="${u}">${u}</option>`).join('');
+      document.getElementById('laAssignedUnit').innerHTML = units.map(u => `<option value="${u}">${u}</option>`).join('');
+      document.getElementById('laAssignedWing').innerHTML = wings.map(w => `<option value="${w}">${w}</option>`).join('');
+      document.getElementById('pTargetUnit').innerHTML =
+        '<option value="All Units">All Units</option>' + units.map(u => `<option value="${u}">${u}</option>`).join('');
+      document.getElementById('pWing').innerHTML =
+        '<option value="All Wings">All Wings</option>' + wings.map(w => `<option value="${w}">${w}</option>`).join('');
+      document.getElementById('cWing').innerHTML =
+        '<option value="Sector Executive">Sector Executive</option>' + wings.map(w => `<option value="${w}">${w}</option>`).join('');
+    }
+
+    function updateAdminKPIs() {
+      document.getElementById('statTotalMembers').textContent = (masterState.members || []).length;
+      document.getElementById('statActiveProjects').textContent = (masterState.projects || []).filter(p => p.status !== 'completed').length;
+      document.getElementById('statTotalUnits').textContent = (masterState.units || []).length;
+      document.getElementById('statLeaderAccounts').textContent = (masterState.leaderAccounts || []).length;
+    }
+
+    /* PROJECTS */
+    function setAdminProjectFilter(f) {
+      adminProjectFilter = f;
+      document.querySelectorAll('.apf-btn').forEach(b => {
+        b.className = b.dataset.apf === f
+          ? 'apf-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs'
+          : 'apf-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600';
+      });
+      renderAdminProjects();
+    }
+
+    function openProjectModal() { document.getElementById('projectModal').classList.remove('hidden'); }
+    function closeProjectModal() { document.getElementById('projectModal').classList.add('hidden'); }
+
+    function saveNewProject(e) {
+      e.preventDefault();
+      const rawTasks = document.getElementById('pChecklist').value.trim();
+      const checklist = rawTasks ? rawTasks.split(',').map(t => ({ text: t.trim(), done: false })).filter(t => t.text) : [];
+      masterState.projects.unshift({
+        id: 'proj_' + Date.now(),
+        title: document.getElementById('pTitle').value.trim(),
+        status: document.getElementById('pStatus').value,
+        dueDate: document.getElementById('pDueDate').value,
+        targetUnit: document.getElementById('pTargetUnit').value,
+        wing: document.getElementById('pWing').value,
+        description: document.getElementById('pDesc').value.trim(),
+        checklist,
+        unitProofs: {}
+      });
+      saveState();
+      closeProjectModal();
+      e.target.reset();
+      renderAllAdminViews();
+    }
+
+    function renderAdminProjects() {
+      const grid = document.getElementById('adminProjectsGrid');
+      let list = masterState.projects || [];
+      if (adminProjectFilter !== 'all') list = list.filter(p => p.status === adminProjectFilter);
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm font-bold text-slate-600">No projects in this filter.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const proofs = Object.entries(p.unitProofs || {});
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-emerald-50 text-emerald-700">${p.status}</span>
+              <button onclick="deleteProject('${p.id}')" class="text-xs font-bold text-rose-600 hover:underline no-print">Delete</button>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">${p.title}</h3>
+            <p class="text-xs text-slate-500">${p.targetUnit || 'All Units'} • ${p.wing || 'All Wings'} ${p.dueDate ? '• Due: ' + p.dueDate : ''}</p>
+            <p class="text-xs text-slate-600">${p.description || ''}</p>
+            ${proofs.length ? `
+              <div class="pt-2 border-t border-slate-100 space-y-2">
+                <p class="text-[11px] font-extrabold uppercase text-emerald-700">Submitted Unit Proofs (${proofs.length})</p>
+                ${proofs.map(([unit, pr]) => `
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+                    <p class="font-bold text-slate-900">${unit} <span class="text-slate-400 font-normal">(${pr.submittedAt || ''})</span></p>
+                    ${pr.photo ? `<img src="${pr.photo}" class="mt-1.5 w-full max-h-36 object-contain rounded-lg bg-white" />` : ''}
+                    ${pr.notes ? `<p class="text-slate-600 mt-1">${pr.notes}</p>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function deleteProject(id) {
+      masterState.projects = (masterState.projects || []).filter(p => p.id !== id);
+      saveState();
+      renderAllAdminViews();
+    }
+
+    /* MEMBERS */
+    function openAdminMemberModal(id = '') {
+      document.getElementById('amId').value = id;
+      document.getElementById('amJobBox').classList.add('hidden');
+      if (id) {
+        const m = masterState.members.find(x => x.id === id);
+        if (m) {
+          document.getElementById('amName').value = m.name || '';
+          document.getElementById('amUnit').value = m.unit || '';
+          document.getElementById('amPhone').value = m.phone || '';
+          document.getElementById('amInsta').value = m.instagram || '';
+          document.getElementById('amRole').value = m.role || '';
+          document.getElementById('amBlood').value = m.bloodGroup || '';
+          document.getElementById('amHasJob').value = m.hasJob || 'No';
+          toggleAdminJobBox();
+          document.getElementById('amJobLoc').value = m.jobLocation || '';
+          document.getElementById('amJobTime').value = m.jobTime || '';
+          document.getElementById('amJobDays').value = m.jobDays || '';
+        }
+      }
+      document.getElementById('adminMemberModal').classList.remove('hidden');
+    }
+    function closeAdminMemberModal() { document.getElementById('adminMemberModal').classList.add('hidden'); }
+    function toggleAdminJobBox() {
+      document.getElementById('amJobBox').classList.toggle('hidden', document.getElementById('amHasJob').value !== 'Yes');
+    }
+
+    function saveAdminMember(e) {
+      e.preventDefault();
+      const id = document.getElementById('amId').value;
+      const item = {
+        id: id || 'mem_' + Date.now(),
+        name: document.getElementById('amName').value.trim(),
+        unit: document.getElementById('amUnit').value,
+        phone: document.getElementById('amPhone').value.trim(),
+        instagram: document.getElementById('amInsta').value.trim(),
+        role: document.getElementById('amRole').value.trim() || 'Member',
+        bloodGroup: document.getElementById('amBlood').value.trim(),
+        hasJob: document.getElementById('amHasJob').value,
+        jobLocation: document.getElementById('amJobLoc').value.trim(),
+        jobTime: document.getElementById('amJobTime').value.trim(),
+        jobDays: document.getElementById('amJobDays').value.trim()
+      };
+      if (id) {
+        const idx = masterState.members.findIndex(m => m.id === id);
+        if (idx > -1) masterState.members[idx] = { ...masterState.members[idx], ...item };
+      } else {
+        masterState.members.unshift(item);
+      }
+      saveState();
+      closeAdminMemberModal();
+      e.target.reset();
+      renderAllAdminViews();
+    }
+
+    function deleteAdminMember(id) {
+      masterState.members = masterState.members.filter(m => m.id !== id);
+      saveState();
+      renderAllAdminViews();
+    }
+
+    function importMembersExcel(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const wb = XLSX.read(evt.target.result, { type: 'binary' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        rows.forEach((r, idx) => {
+          const name = r.Name || r.name || r['Full Name'] || '';
+          if (!name) return;
+          masterState.members.unshift({
+            id: 'mem_' + Date.now() + '_' + idx,
+            name: String(name).trim(),
+            unit: String(r.Unit || r.unit || masterState.units[0]).trim(),
+            phone: String(r.Phone || r.Mobile || r.phone || '').trim(),
+            instagram: String(r.Instagram || r.instagram || '').trim(),
+            role: String(r.Role || r.Designation || 'Member').trim(),
+            bloodGroup: String(r.Blood || r['Blood Group'] || '').trim(),
+            hasJob: String(r.Job || r.hasJob || 'No').trim()
+          });
+        });
+        saveState();
+        renderAllAdminViews();
+      };
+      reader.readAsBinaryString(file);
+    }
+
+    function renderAdminMembers() {
+      const grid = document.getElementById('adminMembersGrid');
+      const q = (document.getElementById('adminMemberSearch').value || '').toLowerCase();
+      const uf = document.getElementById('adminMemberUnitFilter').value;
+      let list = masterState.members || [];
+      if (uf !== 'all') list = list.filter(m => m.unit === uf);
+      if (q) list = list.filter(m => (m.name || '').toLowerCase().includes(q) || (m.phone || '').includes(q) || (m.unit || '').toLowerCase().includes(q));
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm font-bold text-slate-600">No members found.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(m => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+          <div class="flex items-start justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">${m.name}</h3>
+              <p class="text-xs font-semibold text-emerald-700">${m.unit} • ${m.role || 'Member'}</p>
+              <p class="text-xs font-bold text-slate-700 mt-1">${m.phone}</p>
+            </div>
+            <div class="flex items-center gap-1 no-print">
+              <button onclick="openAdminMemberModal('${m.id}')" class="p-1.5 rounded-lg border border-slate-200 text-xs font-bold">Edit</button>
+              <button onclick="deleteAdminMember('${m.id}')" class="p-1.5 rounded-lg border border-rose-200 text-rose-600 text-xs font-bold">Del</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* COMMITTEE */
+    function openCommitteeModal() { document.getElementById('committeeModal').classList.remove('hidden'); }
+    function closeCommitteeModal() { document.getElementById('committeeModal').classList.add('hidden'); }
+    function saveCommitteeItem(e) {
+      e.preventDefault();
+      masterState.committee.unshift({
+        id: 'com_' + Date.now(),
+        name: document.getElementById('cName').value.trim(),
+        position: document.getElementById('cPosition').value.trim(),
+        wing: document.getElementById('cWing').value,
+        phone: document.getElementById('cPhone').value.trim()
+      });
+      saveState();
+      closeCommitteeModal();
+      e.target.reset();
+      renderAllAdminViews();
+    }
+    function renderAdminCommittee() {
+      const grid = document.getElementById('adminCommitteeGrid');
+      const list = masterState.committee || [];
+      grid.innerHTML = list.length ? list.map(c => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+          <div>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase">${c.wing}</span>
+            <h3 class="text-sm font-extrabold text-slate-900 mt-1">${c.name}</h3>
+            <p class="text-xs text-slate-500">${c.position} • ${c.phone}</p>
+          </div>
+          <button onclick="deleteCommitteeItem('${c.id}')" class="text-xs font-bold text-rose-600">Remove</button>
+        </div>
+      `).join('') : `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm font-bold text-slate-600">No committee portfolios added yet.</div>`;
+    }
+    function deleteCommitteeItem(id) {
+      masterState.committee = masterState.committee.filter(c => c.id !== id);
+      saveState();
+      renderAllAdminViews();
+    }
+
+    /* UNITS */
+    function addNewUnit() {
+      const inp = document.getElementById('newUnitNameInput');
+      const val = inp.value.trim();
+      if (!val || masterState.units.includes(val)) return;
+      masterState.units.push(val);
+      inp.value = '';
+      saveState();
+      renderAllAdminViews();
+    }
+    function renderAdminUnits() {
+      const grid = document.getElementById('adminUnitsGrid');
+      grid.innerHTML = (masterState.units || []).map(u => {
+        const count = (masterState.members || []).filter(m => m.unit === u).length;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">${u}</h3>
+              <p class="text-xs text-slate-500">${count} Members</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">Active</span>
+          </div>`;
+      }).join('');
+    }
+
+    /* OUTREACH */
+    function renderAdminOutreach() {
+      const listEl = document.getElementById('adminOutreachList');
+      const members = masterState.members || [];
+      listEl.innerHTML = members.length ? members.map(m => `
+        <div class="py-3 flex items-center justify-between">
+          <div>
+            <p class="text-sm font-bold text-slate-900">${m.name}</p>
+            <p class="text-xs text-slate-500">${m.unit} • ${m.phone}</p>
+          </div>
+          <button onclick="sendAdminWhatsApp('${encodeURIComponent(m.name)}', '${encodeURIComponent(m.phone)}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Send WhatsApp</button>
+        </div>
+      `).join('') : `<p class="py-6 text-center text-xs text-slate-400">Add members to send broadcasts.</p>`;
+    }
+    function sendAdminWhatsApp(eName, ePhone) {
+      const name = decodeURIComponent(eName);
+      const raw = decodeURIComponent(ePhone).replace(/\D/g, '');
+      if (!raw) return;
+      const wa = raw.length === 10 ? `91${raw}` : raw;
+      const msg = encodeURIComponent((document.getElementById('adminOutreachMsg').value || '').replace(/\{name\}/gi, name));
+      window.open(`https://wa.me/${wa}?text=${msg}`, '_blank', 'noopener');
+    }
+
+    /* SCHEDULES */
+    function openScheduleModal() { document.getElementById('scheduleModal').classList.remove('hidden'); }
+    function closeScheduleModal() { document.getElementById('scheduleModal').classList.add('hidden'); }
+    function saveScheduleItem(e) {
+      e.preventDefault();
+      masterState.schedules.unshift({
+        id: 'sch_' + Date.now(),
+        title: document.getElementById('sTitle').value.trim(),
+        date: document.getElementById('sDate').value,
+        recurrence: document.getElementById('sRecurrence').value,
+        message: document.getElementById('sMessage').value.trim()
+      });
+      saveState();
+      closeScheduleModal();
+      e.target.reset();
+      renderAllAdminViews();
+    }
+    function renderAdminSchedules() {
+      const list = masterState.schedules || [];
+      const today = new Date().toISOString().split('T')[0];
+      const dueCount = list.filter(s => s.date === today).length;
+      const badge = document.getElementById('adminDueTodayBadge');
+      if (dueCount > 0) {
+        badge.textContent = dueCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const el = document.getElementById('adminSchedulesList');
+      el.innerHTML = list.length ? list.map(s => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-extrabold text-emerald-700">${s.date} • ${s.recurrence}</span>
+            <h3 class="text-sm font-extrabold text-slate-900">${s.title}</h3>
+            <p class="text-xs text-slate-600">${s.message || ''}</p>
+          </div>
+          <button onclick="deleteSchedule('${s.id}')" class="text-xs font-bold text-rose-600">Delete</button>
+        </div>
+      `).join('') : `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm font-bold text-slate-600">No active schedules.</div>`;
+    }
+    function deleteSchedule(id) {
+      masterState.schedules = masterState.schedules.filter(s => s.id !== id);
+      saveState();
+      renderAllAdminViews();
+    }
+
+    /* LEADER ACCOUNTS */
+    function toggleLeaderScopeSelector() {
+      const val = document.getElementById('laScopeType').value;
+      document.getElementById('laUnitWrapper').classList.toggle('hidden', val !== 'unit');
+      document.getElementById('laWingWrapper').classList.toggle('hidden', val !== 'wing');
+    }
+
+    function saveLeaderAccount(e) {
+      e.preventDefault();
+      const userId = document.getElementById('laUserId').value.trim();
+      const scopeType = document.getElementById('laScopeType').value;
+      const acc = {
+        id: 'ldr_' + Date.now(),
+        name: document.getElementById('laName').value.trim(),
+        userId,
+        password: document.getElementById('laPassword').value.trim(),
+        scopeType,
+        assignedUnit: scopeType === 'unit' ? document.getElementById('laAssignedUnit').value : '',
+        assignedWing: scopeType === 'wing' ? document.getElementById('laAssignedWing').value : '',
+        active: true,
+        permissions: {
+          viewProjects: document.getElementById('permViewProjects').checked,
+          viewMembers: document.getElementById('permViewMembers').checked,
+          addMembers: document.getElementById('permAddMembers').checked,
+          editMembers: document.getElementById('permEditMembers').checked,
+          deleteMembers: document.getElementById('permDeleteMembers').checked,
+          downloadPdf: document.getElementById('permDownloadPdf').checked,
+          viewCommittee: document.getElementById('permViewCommittee').checked,
+          outreach: document.getElementById('permOutreach').checked,
+          schedules: document.getElementById('permSchedules').checked
+        }
+      };
+
+      const existingIdx = (masterState.leaderAccounts || []).findIndex(a => a.userId.toLowerCase() === userId.toLowerCase());
+      if (existingIdx > -1) {
+        masterState.leaderAccounts[existingIdx] = acc;
+      } else {
+        masterState.leaderAccounts.unshift(acc);
+      }
+
+      saveState();
+      e.target.reset();
+      toggleLeaderScopeSelector();
+      renderAllAdminViews();
+    }
+
+    function renderLeaderAccounts() {
+      const el = document.getElementById('leaderAccountsList');
+      const list = masterState.leaderAccounts || [];
+      if (!list.length) {
+        el.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm font-bold text-slate-600">No leader accounts created yet.</div>`;
+        return;
+      }
+      el.innerHTML = list.map(a => {
+        const scopeLabel = a.scopeType === 'unit'
+          ? `Unit: ${a.assignedUnit}`
+          : a.scopeType === 'wing'
+            ? `Wing: ${a.assignedWing}`
+            : 'Sector Executive (All Units)';
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h4 class="text-sm font-extrabold text-slate-900">${a.name}</h4>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase">${scopeLabel}</span>
+              </div>
+              <p class="text-xs font-semibold text-slate-600 mt-1">User ID: <span class="font-mono text-slate-900">${a.userId}</span> • Password: <span class="font-mono text-slate-900">${a.password}</span></p>
+            </div>
+            <button onclick="deleteLeaderAccount('${a.userId}')" class="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold self-start sm:self-center">
+              Revoke
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    function deleteLeaderAccount(uid) {
+      masterState.leaderAccounts = (masterState.leaderAccounts || []).filter(a => a.userId !== uid);
+      saveState();
+      renderAllAdminViews();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initFirebase();
+      switchAdminTab('projects');
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
