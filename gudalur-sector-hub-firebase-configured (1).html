@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSF Gudalur Sector • Super Admin Control Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SheetJS (XLSX) for Excel & CSV Import/Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Firebase JS SDK v10 Compat -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    button, a, input, select, textarea, label {
+      touch-action: manipulation;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-auto pointer-events-none px-4 sm:px-0"></div>
+  <!-- ===================================================================== -->
+  <div id="authGateView" data-screen="signin" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-slate-50 to-emerald-50/40">
+    <div class="w-full max-w-md bg-white border border-slate-200/90 rounded-2xl shadow-lg overflow-hidden">
+      <div class="h-1.5 w-full bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+
+      <div class="p-7 sm:p-9">
+        <!-- Brand Emblem & Title -->
+        <div class="flex flex-col items-center text-center mb-7">
+          <div class="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 p-1.5 flex items-center justify-center shadow-xs mb-3.5 overflow-hidden">
+            <img
+              src="https://www.google.com/s2/favicons?domain=ssfkerala.org&sz=128"
+              alt="SSF Kerala Logo"
+              class="w-full h-full object-contain rounded-lg"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+            />
+            <div class="hidden w-full h-full rounded-xl bg-gradient-to-br from-[#3AB648] to-[#2F6398] text-white font-extrabold text-sm tracking-wider items-center justify-center">
+              SSF
+            </div>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+            SSF Gudalur Sector
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Super Admin Control Hub • Sign in to manage workspace
+          </p>
+        </div>
+
+        <!-- Inline Error Alert -->
+        <div id="authErrorBanner" class="hidden mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5">
+          <i data-lucide="shield-alert" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+          <div id="authErrorText" class="leading-relaxed"></div>
+        </div>
+
+        <!-- Email & Password Form -->
+        <form id="emailLoginForm" onsubmit="handleEmailLogin(event)" class="space-y-4">
+          <div>
+            <label for="loginEmail" class="block text-xs font-semibold text-slate-700 mb-1.5">Email Address</label>
+            <input
+              type="email"
+              id="loginEmail"
+              required
+              autocomplete="username"
+              placeholder="Enter your email address"
+              class="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
+            />
+          </div>
+
+          <div>
+            <label for="loginPassword" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+            <div class="relative">
+              <input
+                type="password"
+                id="loginPassword"
+                required
+                autocomplete="current-password"
+                placeholder="Enter password"
+                class="w-full h-11 pl-3.5 pr-11 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
+              />
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('loginPassword', this)"
+                aria-label="Toggle password visibility"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
+              >
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            id="emailSignInBtn"
+            class="w-full h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+          >
+            <span>Sign In</span>
+          </button>
+        </form>
+
+        <!-- Divider -->
+        <div class="relative my-5">
+          <div class="absolute inset-0 flex items-center">
+            <div class="w-full border-t border-slate-200"></div>
+          </div>
+          <div class="relative flex justify-center text-xs">
+            <span class="px-3 bg-white text-slate-400 font-medium">or</span>
+          </div>
+        </div>
+
+        <!-- Google Sign-In Button -->
+        <button
+          type="button"
+          id="googleSignInBtn"
+          onclick="handleGoogleLogin()"
+          class="w-full h-11 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm flex items-center justify-center gap-2.5 shadow-2xs transition-all cursor-pointer"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.37 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.37 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Sign in with Google</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MAIN SUPER ADMIN DASHBOARD VIEW (INSIDE APP)                       -->
+  <!-- ===================================================================== -->
+  <div id="adminAppView" data-screen="dashboard" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile Top Header -->
+    <header class="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-5 h-16 sm:h-18 py-2 flex items-center justify-between shadow-2xs">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200 p-1.5 flex items-center justify-center overflow-hidden shrink-0">
+          <img
+            src="https://www.google.com/s2/favicons?domain=ssfkerala.org&sz=128"
+            alt="SSF Logo"
+            class="w-full h-full object-contain rounded-md"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <div class="hidden w-full h-full rounded-lg bg-gradient-to-br from-[#3AB648] to-[#2F6398] text-white font-extrabold text-sm items-center justify-center">
+            SSF
+          </div>
+        </div>
+        <div>
+          <span class="font-extrabold text-base text-slate-900 tracking-tight block leading-snug">SSF Gudalur Sector</span>
+          <span id="mobileModeLabel" class="text-[11px] text-emerald-700 font-semibold block mt-0.5">Super Admin</span>
+        </div>
+      </div>
+      <button
+        type="button"
+        onclick="toggleMobileSidebar()"
+        class="p-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+        aria-label="Open menu"
+      >
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </header>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobileSidebarBackdrop" onclick="toggleMobileSidebar(false)" class="hidden fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-xs lg:hidden pointer-events-none"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="adminSidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-68 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0 pointer-events-none lg:pointer-events-auto">
+      <div class="p-5 overflow-y-auto">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between pb-5 mb-5 border-b border-slate-100">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200 p-1 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+              <img
+                src="https://www.google.com/s2/favicons?domain=ssfkerala.org&sz=128"
+                alt="SSF Kerala Logo"
+                class="w-full h-full object-contain rounded-md"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div class="hidden w-full h-full rounded-lg bg-gradient-to-br from-[#3AB648] to-[#2F6398] text-white font-extrabold text-xs tracking-wider items-center justify-center">
+                SSF
+              </div>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 tracking-tight leading-tight">SSF Gudalur Sector</h2>
+              <span id="sidebarModeBadge" class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Super Admin
+              </span>
+            </div>
+          </div>
+          <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Primary Navigation Links (Default landing view: Projects) -->
+        <nav class="space-y-1">
+          <button type="button" onclick="switchView('projects')" data-nav="projects" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-emerald-50 text-emerald-800">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="folder-kanban" class="w-4 h-4 text-emerald-600"></i>
+              <span>Projects</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="switchView('members')" data-nav="members" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="users" class="w-4 h-4"></i>
+              <span>Members Directory</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="switchView('committee')" data-nav="committee" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+              <span>Committee &amp; Wings</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="switchView('units')" data-nav="units" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+              <span>Units</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="switchView('outreach')" data-nav="outreach" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>WhatsApp &amp; IG Outreach</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="switchView('schedules')" data-nav="schedules" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+              <span>Schedules &amp; Alerts</span>
+            </span>
+            <span id="navSchedulesBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">0</span>
+          </button>
+
+          <button type="button" onclick="switchView('access')" data-nav="access" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+              <span>Leader Access &amp; Sync</span>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Footer User Card -->
+      <div class="p-4 border-t border-slate-100 bg-slate-50/70 space-y-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+            SA
+          </div>
+          <div class="min-w-0 flex-1">
+            <p id="sessionRoleTitle" class="text-xs font-bold text-slate-800 truncate">Super Admin</p>
+            <p id="loggedInEmailDisplay" class="text-[11px] text-slate-500 truncate">mrsalugdr@gmail.com</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="handleSignOut()"
+          class="w-full h-9 px-3 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-700 hover:text-rose-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+        >
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main id="adminMainContent" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6 scroll-pt-16 lg:scroll-pt-0">
+
+      <!-- ================================================================= -->
+      <!-- VIEW 1: PROJECTS (DEFAULT LANDING VIEW)                           -->
+      <!-- ================================================================= -->
+      <section id="view-projects" class="admin-view bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden scroll-mt-16 lg:scroll-mt-0">
+        <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Projects</h2>
+            <p class="text-xs text-slate-500">Track running, upcoming, and completed sector &amp; unit projects by timeline</p>
+          </div>
+
+          <button
+            type="button"
+            onclick="openProjectModal()"
+            class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer shrink-0"
+          >
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add Project</span>
+          </button>
+        </div>
+
+        <!-- Clean Aligned Timeline Status Filter Buttons & Wing Filter -->
+        <div class="px-5 sm:px-6 py-3.5 bg-slate-50/80 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200 overflow-x-auto max-w-full shrink-0" role="tablist" aria-label="Project Timeline Filter">
+            <button type="button" data-pstatus="ALL" onclick="setProjectStatusFilter('ALL')" class="proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white whitespace-nowrap shrink-0 cursor-pointer">All</button>
+            <button type="button" data-pstatus="Running" onclick="setProjectStatusFilter('Running')" class="proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer">Running</button>
+            <button type="button" data-pstatus="Upcoming" onclick="setProjectStatusFilter('Upcoming')" class="proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer">Upcoming</button>
+            <button type="button" data-pstatus="Completed" onclick="setProjectStatusFilter('Completed')" class="proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer">Completed</button>
+          </div>
+
+          <div class="w-full md:w-64">
+            <select
+              id="projectWingFilter"
+              onchange="renderProjectsGrid()"
+              class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 cursor-pointer"
+            >
+              <option value="ALL">All Wings &amp; Departments</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-6">
+          <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 2: MEMBERS DIRECTORY                                         -->
+      <!-- ================================================================= -->
+      <section id="view-members" class="admin-view hidden bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <!-- Populated Header (Shown only when 1+ members exist — clean search/filter + compact '+' button) -->
+        <div id="membersPopulatedHeader" class="hidden p-5 sm:p-6 border-b border-slate-200 space-y-3.5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">Members Directory</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Click any member to update photo, availability, free time &amp; committee</p>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="triggerExcelImport()"
+                aria-label="Import Excel"
+                title="Import Excel Sheet"
+                class="h-9 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                <span class="hidden sm:inline">Import Excel</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="openMemberModal()"
+                aria-label="Add Member"
+                title="Add Member"
+                class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-xs transition-all cursor-pointer"
+              >
+                <i data-lucide="plus" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search & Minimal Filters -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-6 relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input
+                type="text"
+                id="dirSearchInput"
+                oninput="renderMembersList()"
+                placeholder="Search name, nickname, contact, unit, or job..."
+                class="w-full h-10 pl-10 pr-4 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 transition-colors"
+              />
+            </div>
+
+            <div class="sm:col-span-3">
+              <select
+                id="dirUnitFilterSelect"
+                onchange="renderMembersList()"
+                class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer"
+              >
+                <option value="ALL">All Units</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-3">
+              <select
+                id="dirStatusFilterSelect"
+                onchange="renderMembersList()"
+                class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer"
+              >
+                <option value="ALL">All Profiles</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="INCOMPLETE">Incomplete</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State (0 Members): Large Clean '+' Button -> Hides '+' and shows Add Member / Import Excel Sheet -->
+        <div id="membersEmptyState" class="p-14 sm:p-20 flex flex-col items-center justify-center text-center">
+          <div id="emptyStateInitialTrigger" class="flex flex-col items-center">
+            <button
+              type="button"
+              onclick="toggleEmptyPlusOptions()"
+              aria-label="Add or Import Members"
+              class="w-16 h-16 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center shadow-2xs transition-all cursor-pointer"
+            >
+              <i data-lucide="plus" class="w-8 h-8"></i>
+            </button>
+            <p class="text-sm font-bold text-slate-800 mt-4">No members found</p>
+          </div>
+
+          <div id="emptyStateActionOptions" class="hidden flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onclick="openMemberModal()"
+              class="h-11 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-xs cursor-pointer"
+            >
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Add Member</span>
+            </button>
+            <button
+              type="button"
+              onclick="triggerExcelImport()"
+              class="h-11 px-5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-2xs cursor-pointer"
+            >
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+              <span>Import Excel Sheet</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Hidden Excel File Input -->
+        <input
+          type="file"
+          id="excelFileInput"
+          accept=".xlsx,.xls,.csv"
+          onchange="handleExcelFileSelected(event)"
+          class="hidden"
+        />
+
+        <!-- Members List Container -->
+        <div id="membersListContainer" class="divide-y divide-slate-100"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 3: COMMITTEE & WINGS (TOGGLES: WINGS / COMMITTEE)            -->
+      <!-- ================================================================= -->
+      <section id="view-committee" class="admin-view hidden bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Committee &amp; Wings</h2>
+            <p class="text-xs text-slate-500">Switch between Wings management and Committee assignments</p>
+          </div>
+
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 self-start sm:self-auto">
+            <button type="button" id="toggleSubBtn-wings" onclick="setCommitteeSubView('wings')" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition-all cursor-pointer">
+              Wings
+            </button>
+            <button type="button" id="toggleSubBtn-committee" onclick="setCommitteeSubView('committee')" class="px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+              Committee
+            </button>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW A: WINGS -->
+        <div id="subview-wings" class="p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <form onsubmit="addNewWing(event)" class="flex items-center gap-2 flex-1 max-w-md">
+              <input
+                type="text"
+                id="newWingInput"
+                required
+                placeholder="Create new wing name..."
+                class="flex-1 h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-emerald-500"
+              />
+              <button
+                type="submit"
+                class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+              >
+                Add Wing
+              </button>
+            </form>
+
+            <div class="w-full sm:w-56">
+              <select
+                id="wingsTabFilter"
+                onchange="renderWingsManager()"
+                class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 cursor-pointer"
+              >
+                <option value="ALL">All Wings</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="wingsManagerList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- SUB-VIEW B: COMMITTEE -->
+        <div id="subview-committee" class="hidden p-5 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-cscope="ALL" onclick="setCommitteeScope('ALL')" class="cscope-btn h-8 px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white cursor-pointer">All</button>
+              <button type="button" data-cscope="SECTOR" onclick="setCommitteeScope('SECTOR')" class="cscope-btn h-8 px-3 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Sector</button>
+              <button type="button" data-cscope="UNIT" onclick="setCommitteeScope('UNIT')" class="cscope-btn h-8 px-3 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Unit</button>
+              <button type="button" data-cscope="WING" onclick="setCommitteeScope('WING')" class="cscope-btn h-8 px-3 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Wings</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="committeeUnitFilter" onchange="renderCommitteeAndWings()" class="h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                <option value="ALL">All Units</option>
+              </select>
+              <select id="committeeWingFilter" onchange="renderCommitteeAndWings()" class="h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                <option value="ALL">All Wings</option>
+              </select>
+              <button
+                type="button"
+                onclick="toggleAddCommitteePanel()"
+                class="h-8 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+              >
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Add Committee</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Hidden by default; opened only when clicking "Add Committee" -->
+          <div id="addCommitteeRolePanel" class="hidden p-4 rounded-xl bg-emerald-50/50 border border-emerald-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-emerald-950">Add / Assign Committee Role</span>
+              <button type="button" onclick="toggleAddCommitteePanel(false)" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Done</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
+              <div class="lg:col-span-3">
+                <label for="commTypeSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Committee Type</label>
+                <select id="commTypeSelect" onchange="toggleCommitteeTargetFields(); renderCommitteeAndWings();" class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
+                  <option value="SECTOR">Sector Committee</option>
+                  <option value="UNIT">Unit Committee</option>
+                  <option value="WING">Sector Wing</option>
+                </select>
+              </div>
+
+              <div id="commUnitTargetWrap" class="hidden lg:col-span-3">
+                <label for="commUnitSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Unit</label>
+                <select id="commUnitSelect" onchange="renderCommitteeAndWings()" class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500"></select>
+              </div>
+
+              <div id="commWingTargetWrap" class="hidden lg:col-span-3">
+                <label for="commWingSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Wing</label>
+                <select id="commWingSelect" onchange="renderCommitteeAndWings()" class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500"></select>
+              </div>
+
+              <div class="lg:col-span-6">
+                <label for="commRoleQuickSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Committee Role</label>
+                <div class="flex items-center gap-2">
+                  <select id="commRoleQuickSelect" class="flex-1 h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
+                    <option value="President">President</option>
+                    <option value="Secretary">Secretary</option>
+                    <option value="Treasurer">Treasurer</option>
+                    <option value="Vice President">Vice President</option>
+                    <option value="Joint Secretary">Joint Secretary</option>
+                    <option value="Convener">Convener</option>
+                    <option value="Executive Member">Executive Member</option>
+                  </select>
+                  <button type="button" onclick="addCustomCommitteeRole()" class="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold shrink-0 cursor-pointer">
+                    + Role
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="committeeWingsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 4: UNITS MANAGER (NO HARDCODED DEFAULTS; EXCEL / MANUAL)     -->
+      <!-- ================================================================= -->
+      <section id="view-units" class="admin-view hidden bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-200">
+          <h2 class="text-lg font-bold text-slate-900">Units</h2>
+          <p class="text-xs text-slate-500">Units populated dynamically from Excel imports or added, edited, and deleted manually</p>
+        </div>
+
+        <div class="p-5 sm:p-6 space-y-4">
+          <form onsubmit="addNewUnit(event)" class="flex items-center gap-2 max-w-md">
+            <input
+              type="text"
+              id="newUnitInput"
+              required
+              placeholder="Enter unit name..."
+              class="flex-1 h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-emerald-500"
+            />
+            <button
+              type="submit"
+              class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+            >
+              Add Unit
+            </button>
+          </form>
+
+          <div id="unitsManagerContainer" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 5: WHATSAPP & IG OUTREACH                                    -->
+      <!-- ================================================================= -->
+      <section id="view-outreach" class="admin-view hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4 h-fit">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">WhatsApp &amp; IG Outreach</h2>
+            <p class="text-xs text-slate-500">Compose personalized messages and send rapidly one-by-one</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-medium text-slate-400 mr-1">Insert Variable:</span>
+            <button type="button" onclick="insertVariable('{name}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold cursor-pointer">{name}</button>
+            <button type="button" onclick="insertVariable('{nickname}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold cursor-pointer">{nickname}</button>
+            <button type="button" onclick="insertVariable('{unit}')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-slate-700 text-xs font-medium cursor-pointer">{unit}</button>
+            <button type="button" onclick="insertVariable('{role}')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-slate-700 text-xs font-medium cursor-pointer">{role}</button>
+          </div>
+
+          <textarea
+            id="outreachMessageInput"
+            rows="5"
+            oninput="updateOutreachPreview()"
+            class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-500 leading-relaxed"
+          >Assalamu Alaikum {nickname},
+Greetings from SSF Gudalur Sector ({unit}). Please stay updated on our upcoming sector programs.</textarea>
+
+          <!-- Rapid Queue Runner Card (Auto-advances to the next selected person!) -->
+          <div id="rapidQueueCard" class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/90 to-teal-50/40 border border-emerald-200/90 space-y-3 shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                <span class="text-xs font-extrabold text-emerald-950 tracking-tight">Rapid Send Queue</span>
+                <span id="rapidQueueCounter" class="px-2.5 py-0.5 rounded-full bg-white border border-emerald-200 text-[11px] font-bold text-emerald-800 shadow-2xs">0 / 0</span>
+              </div>
+
+              <!-- Channel Toggle: WhatsApp | Instagram -->
+              <div class="inline-flex p-0.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                <button
+                  type="button"
+                  id="outreachChannelBtn-whatsapp"
+                  onclick="setOutreachChannel('whatsapp')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer bg-emerald-600 text-white"
+                >
+                  WhatsApp
+                </button>
+                <button
+                  type="button"
+                  id="outreachChannelBtn-instagram"
+                  onclick="setOutreachChannel('instagram')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900"
+                >
+                  Instagram
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px]">
+              <span id="outreachChannelHint" class="text-slate-500 font-medium">Opens WhatsApp with personalized text</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="selectAllFilteredOutreach()" class="font-bold text-emerald-700 hover:underline cursor-pointer">Select All</button>
+                <span class="text-slate-300">•</span>
+                <button type="button" onclick="clearOutreachSelection()" class="font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Clear</button>
+              </div>
+            </div>
+
+            <!-- Visual Queue Progress Bar -->
+            <div class="w-full h-1.5 rounded-full bg-emerald-100 overflow-hidden">
+              <div id="rapidQueueProgressBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <!-- Active Recipient Card -->
+            <div id="rapidQueueCurrentBox" class="p-3.5 rounded-xl bg-white border border-emerald-200/80 shadow-2xs">
+              <p class="text-xs text-slate-500">Tick members on the right to build your custom list, then click <strong>Send &amp; Next</strong>.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="rapidSendNextBtn"
+                onclick="sendRapidQueueCurrentAndNext()"
+                disabled
+                class="flex-1 h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer disabled:cursor-not-allowed"
+              >
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                <span id="rapidSendNextLabel">Send &amp; Next</span>
+              </button>
+              <button
+                type="button"
+                onclick="skipRapidQueueCurrent()"
+                class="h-10 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Skip
+              </button>
+              <button
+                type="button"
+                onclick="resetRapidQueueProgress()"
+                class="h-10 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer"
+                title="Restart queue from first selected person"
+              >
+                Restart
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Current Message Preview</span>
+              <button type="button" onclick="copySampleMessage()" class="text-xs font-semibold text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>Copy</span>
+              </button>
+            </div>
+            <p id="outreachPreviewText" class="text-xs text-slate-700 whitespace-pre-line leading-relaxed"></p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex flex-col">
+          <div class="p-5 border-b border-slate-200 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-slate-900">Custom Recipient List (<span id="outreachRecipientCount">0</span>)</h3>
+              <span id="outreachSelectedBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">0 Selected</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <select id="outreachUnitFilter" onchange="renderOutreachRecipients()" class="h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
+                <option value="ALL">All Units</option>
+              </select>
+              <select id="outreachRoleFilter" onchange="renderOutreachRecipients()" class="h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
+                <option value="ALL">All Wings &amp; Departments</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="outreachRecipientsList" class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 6: SCHEDULES & MESSAGE ALERTS                                -->
+      <!-- ================================================================= -->
+      <section id="view-schedules" class="admin-view hidden space-y-6">
+        <!-- Live Due / Today Alert Banner (Shown automatically when a scheduled alert is due today) -->
+        <div id="dueAlertsBanner" class="hidden p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-300 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
+              <i data-lucide="bell-ring" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[10px] font-extrabold uppercase tracking-wider">Alert Due Today</span>
+              <h3 id="dueAlertsBannerTitle" class="text-sm font-extrabold text-amber-950 mt-1">Scheduled Message Alert</h3>
+              <p id="dueAlertsBannerSub" class="text-xs text-amber-800 mt-0.5"></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              id="dueAlertsActionBtn"
+              class="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+            >
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>Send Now</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs h-fit">
+            <h2 class="text-lg font-bold text-slate-900 mb-1">Create Message Alert</h2>
+            <p class="text-xs text-slate-500 mb-4">Set monthly, multi-month, or date-based alerts for a group or specific people</p>
+
+            <form id="scheduleForm" onsubmit="saveScheduleSubmit(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Alert Title *</label>
+                <input type="text" id="schTitle" required placeholder="e.g. Monthly Hostel Students Check-in" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-500" />
+              </div>
+
+              <!-- Repeat / Schedule Frequency -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Alert Frequency</label>
+                <select id="schFrequency" onchange="toggleScheduleFrequencyFields()" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer">
+                  <option value="MONTHLY">Every Month (on a specific day)</option>
+                  <option value="EVERY_N_MONTHS">Every Few Months (e.g. Every 2 or 3 Months)</option>
+                  <option value="ONCE">Specific Date (One-time)</option>
+                  <option value="WEEKLY">Every Week</option>
+                </select>
+              </div>
+
+              <!-- Monthly / Multi-Month Controls -->
+              <div id="schRecurringMonthBox" class="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div id="schMonthIntervalWrap" class="hidden">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Every How Many Months?</label>
+                  <select id="schMonthInterval" class="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500">
+                    <option value="2">Every 2 Months</option>
+                    <option value="3">Every 3 Months</option>
+                    <option value="4">Every 4 Months</option>
+                    <option value="6">Every 6 Months</option>
+                  </select>
+                </div>
+                <div id="schDayOfMonthWrap" class="col-span-2">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Day of the Month (1 – 31)</label>
+                  <input type="number" id="schDayOfMonth" min="1" max="31" value="15" class="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500" />
+                </div>
+              </div>
+
+              <!-- Weekly Control -->
+              <div id="schWeeklyBox" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Day of the Week</label>
+                <select id="schWeekday" class="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500">
+                  <option value="5">Friday</option>
+                  <option value="6">Saturday</option>
+                  <option value="0">Sunday</option>
+                  <option value="1">Monday</option>
+                  <option value="2">Tuesday</option>
+                  <option value="3">Wednesday</option>
+                  <option value="4">Thursday</option>
+                </select>
+              </div>
+
+              <!-- Date & Time -->
+              <div class="grid grid-cols-2 gap-3">
+                <div id="schDateWrap" class="hidden">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Alert Date *</label>
+                  <input type="date" id="schDate" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white focus:border-emerald-500" />
+                </div>
+                <div id="schTimeWrap" class="col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Alert Time</label>
+                  <input type="time" id="schTime" value="19:00" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white focus:border-emerald-500" />
+                </div>
+              </div>
+
+              <!-- Target Group or Custom People -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Target People / Group</label>
+                <select id="schTarget" onchange="toggleScheduleCustomPeoplePicker()" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer">
+                  <option value="ALL">All Sector Members</option>
+                </select>
+              </div>
+
+              <!-- Custom People Multi-Select Box (Shown when "CUSTOM_PEOPLE" is chosen) -->
+              <div id="schCustomPeopleBox" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-slate-700">Select Specific People (<span id="schCustomSelectedCount">0</span>)</span>
+                  <input
+                    type="text"
+                    id="schCustomPeopleSearch"
+                    oninput="renderScheduleCustomPeopleList()"
+                    placeholder="Filter name..."
+                    class="h-7 px-2.5 rounded-lg bg-white border border-slate-200 text-[11px] w-36 focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div id="schCustomPeopleList" class="max-h-36 overflow-y-auto divide-y divide-slate-100 bg-white rounded-lg border border-slate-200/80"></div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-semibold text-slate-700">Message Text *</label>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="insertScheduleVar('{nickname}')" class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold cursor-pointer">{nickname}</button>
+                    <button type="button" onclick="insertScheduleVar('{unit}')" class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold cursor-pointer">{unit}</button>
+                  </div>
+                </div>
+                <textarea id="schNotes" rows="3" required placeholder="Assalamu Alaikum {nickname}, monthly check-in from SSF {unit}..." class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-500"></textarea>
+              </div>
+
+              <button type="submit" class="w-full h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                <i data-lucide="bell-plus" class="w-4 h-4"></i>
+                <span>Save Alert Rule</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Active Message Alerts</h3>
+                <p class="text-xs text-slate-500">Alerts automatically trigger on the scheduled day and load recipients into Rapid Send</p>
+              </div>
+            </div>
+            <div id="schedulesListContainer" class="divide-y divide-slate-100"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 7: LEADER ACCESS & SYNC                                      -->
+      <!-- ================================================================= -->
+      <section id="view-access" class="admin-view hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs h-fit">
+          <div class="flex items-center justify-between mb-1">
+            <h2 id="accessFormTitle" class="text-lg font-bold text-slate-900">Create Leader Account</h2>
+            <button type="button" id="cancelEditAccessBtn" onclick="resetAccessForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Cancel Edit</button>
+          </div>
+          <p class="text-xs text-slate-500 mb-4">Assign User ID, Password, Unit/Wing/Sector scope &amp; ON/OFF features</p>
+
+          <form id="portalAccessForm" onsubmit="savePortalAccessSubmit(event)" class="space-y-3.5">
+            <input type="hidden" id="paEditId" value="" />
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Leader Display Name *</label>
+              <input type="text" id="paName" required placeholder="e.g. Chembala Unit Secretary" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-500" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Login User ID *</label>
+                <input type="text" id="paUserId" required placeholder="e.g. gdr_unit1" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono focus:outline-none focus:bg-white focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+                <input type="text" id="paPassword" required placeholder="Set password" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono focus:outline-none focus:bg-white focus:border-emerald-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Access Scope</label>
+                <select id="paRole" onchange="togglePortalUnitField()" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer">
+                  <option value="unit">Unit Leader (Single Unit Only)</option>
+                  <option value="wing">Sector Wing Leader</option>
+                  <option value="sector">Sector Executive (All Units)</option>
+                </select>
+              </div>
+              <div id="paUnitWrapper">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Unit</label>
+                <select id="paUnit" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer"></select>
+              </div>
+              <div id="paWingWrapper" class="hidden">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Wing</label>
+                <select id="paWing" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer"></select>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Feature Switches (On / Off)</p>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Projects (View, Tick &amp; PDF)</span>
+                <input type="checkbox" id="permProjects" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>View Members Directory</span>
+                <input type="checkbox" id="permViewMembers" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Add New Members</span>
+                <input type="checkbox" id="permAddMembers" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Edit Member Details</span>
+                <input type="checkbox" id="permEditMembers" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Delete Members</span>
+                <input type="checkbox" id="permDeleteMembers" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Download PDF Reports</span>
+                <input type="checkbox" id="permDownloadPdf" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>View Committee &amp; Wings</span>
+                <input type="checkbox" id="permCommittee" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>WhatsApp &amp; IG Outreach</span>
+                <input type="checkbox" id="permOutreach" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Schedules &amp; Alerts</span>
+                <input type="checkbox" id="permSchedules" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="paActive" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span>Account Active (Can sign in)</span>
+            </label>
+
+            <button type="submit" class="w-full h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              <span id="paSubmitLabel">Save Leader Credentials</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Configured Leader Accounts</h3>
+              <p class="text-xs text-slate-500">Live synced with index.html portal</p>
+            </div>
+            <button type="button" onclick="syncHubToCloudAndLocal(true)" class="h-8 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer">
+              Sync Now
+            </button>
+          </div>
+          <div id="portalUsersListContainer" class="divide-y divide-slate-100"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL A: ADD / EDIT MEMBER (3-STEP SMOOTH GAMIFIED FLOW)              -->
+  <!-- ===================================================================== -->
+  <div id="memberModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden my-auto">
+      <!-- Modal Top Header -->
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div>
+          <h3 id="memberModalTitle" class="text-base font-extrabold text-slate-900">Member Profile</h3>
+          <p id="memberModalSubtitle" class="text-xs text-slate-500 mt-0.5">Complete the 3 quick steps below</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeMemberModal()"
+          aria-label="Close modal"
+          class="w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- 3-Step Visual Progress Bar & Clickable Step Pills -->
+      <div class="px-5 sm:px-6 pt-4 pb-3 bg-slate-50/70 border-b border-slate-200/80 space-y-3">
+        <div class="flex items-center justify-between text-[11px] font-bold">
+          <span id="stepProgressLabel" class="text-emerald-700">Step 1 of 3 • Basic &amp; Photo</span>
+          <span id="stepPercentLabel" class="text-slate-400">33%</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+          <div id="stepProgressBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 33.33%"></div>
+        </div>
+
+        <!-- Clickable Step Jump Tabs -->
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button
+            type="button"
+            id="stepTab-1"
+            onclick="goToMemberStep(1)"
+            class="h-8 px-2.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer bg-emerald-600 text-white shadow-2xs truncate"
+          >
+            1. Basic &amp; Photo
+          </button>
+          <button
+            type="button"
+            id="stepTab-2"
+            onclick="goToMemberStep(2)"
+            class="h-8 px-2.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 truncate"
+          >
+            2. Education &amp; Job
+          </button>
+          <button
+            type="button"
+            id="stepTab-3"
+            onclick="goToMemberStep(3)"
+            class="h-8 px-2.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 truncate"
+          >
+            3. Availability &amp; Role
+          </button>
+        </div>
+      </div>
+
+      <!-- Form Body -->
+      <form id="memberForm" onsubmit="saveMemberSubmit(event)" class="p-5 sm:p-6">
+        <input type="hidden" id="mEditId" value="" />
+        <input type="hidden" id="mPhotoUrl" value="" />
+
+        <div class="max-h-[60vh] overflow-y-auto pr-1 space-y-4">
+
+          <!-- ============================================================= -->
+          <!-- STEP 1: PHOTO, BASIC DETAILS, WHATSAPP & INSTAGRAM            -->
+          <!-- ============================================================= -->
+          <div id="formStep-1" class="space-y-4">
+            <!-- Photo Upload & Download Card -->
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-14 h-14 rounded-full bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
+                  <img id="modalPhotoImg" src="" alt="Member Photo" class="hidden w-full h-full object-cover" />
+                  <div id="modalPhotoPlaceholder" class="flex flex-col items-center justify-center text-slate-400">
+                    <i data-lucide="camera" class="w-5 h-5"></i>
+                  </div>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-slate-900">Member Photo</p>
+                  <p id="modalPhotoStatus" class="text-[11px] text-slate-500 truncate">No photo uploaded yet</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <label class="h-9 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                  <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i>
+                  <span>Choose Photo</span>
+                  <input type="file" id="mPhotoFileInput" accept="image/*" class="hidden" onchange="handleMemberPhotoUpload(event)" />
+                </label>
+
+                <button
+                  type="button"
+                  id="modalDownloadPhotoBtn"
+                  onclick="downloadCurrentModalPhoto()"
+                  class="hidden h-9 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  title="Download Photo"
+                >
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">Download Photo</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Name & Nickname -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  id="mName"
+                  required
+                  placeholder="Enter full name"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nickname (For WhatsApp)</label>
+                <input
+                  type="text"
+                  id="mNickname"
+                  placeholder="e.g. Wasee, Ayan"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+              </div>
+            </div>
+
+            <!-- Unit & Instagram -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Unit *</label>
+                <input
+                  type="text"
+                  id="mUnit"
+                  list="unitsDatalist"
+                  required
+                  placeholder="Select or type unit"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+                <datalist id="unitsDatalist"></datalist>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Instagram Username</label>
+                <input
+                  type="text"
+                  id="mInstagram"
+                  placeholder="@username"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+              </div>
+            </div>
+
+            <!-- WhatsApp Number (From Excel) & Contact Number (with Same as WhatsApp checkbox) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Number</label>
+                <input
+                  type="tel"
+                  id="mWhatsapp"
+                  oninput="syncContactFromWhatsapp()"
+                  placeholder="WhatsApp number"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Contact Number</label>
+                <input
+                  type="tel"
+                  id="mPhone"
+                  placeholder="Contact / calling number"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+                <label class="mt-1.5 inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    id="mContactSame"
+                    onchange="toggleContactSame(this.checked)"
+                    class="w-3.5 h-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span>Same as WhatsApp Number</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Email -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+              <input
+                type="email"
+                id="mEmail"
+                placeholder="name@example.com"
+                class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+              />
+            </div>
+
+            <!-- DOB & Age (Auto-calculated from DOB, editable) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth</label>
+                <input
+                  type="date"
+                  id="mDob"
+                  onchange="autoCalculateAgeFromDob()"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Age</label>
+                <input
+                  type="number"
+                  id="mAge"
+                  min="1"
+                  max="120"
+                  placeholder="Age"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- ============================================================= -->
+          <!-- STEP 2: EDUCATION & JOB (AUTO-FILLED FROM EXCEL, EDITABLE)    -->
+          <!-- ============================================================= -->
+          <div id="formStep-2" class="hidden space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
+              <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="graduation-cap" class="w-4 h-4 text-emerald-600"></i>
+                <span>Education Details</span>
+              </p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Education Type</label>
+                  <input
+                    type="text"
+                    id="mEducationType"
+                    list="eduTypeDatalist"
+                    placeholder="e.g. Dawa, Higher Secondary, UG"
+                    class="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
+                  />
+                  <datalist id="eduTypeDatalist">
+                    <option value="Dawa"></option>
+                    <option value="Diploma"></option>
+                    <option value="Entrance Coaching"></option>
+                    <option value="Higher Secondary"></option>
+                    <option value="ITI"></option>
+                    <option value="PhD / Doctorate"></option>
+                    <option value="Postgraduate (PG)"></option>
+                    <option value="Professional Course"></option>
+                    <option value="SSLC or below"></option>
+                    <option value="Undergraduate (UG)"></option>
+                  </datalist>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Course</label>
+                  <input
+                    type="text"
+                    id="mCourse"
+                    placeholder="e.g. Plus Two, Junior Da'wa, B.Com"
+                    class="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Institution</label>
+                <input
+                  type="text"
+                  id="mInstitution"
+                  placeholder="School, College, or Dawa Academy name"
+                  class="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="briefcase" class="w-4 h-4 text-emerald-600"></i>
+                  <span>Do you have a job?</span>
+                </p>
+                <div class="inline-flex p-0.5 rounded-xl bg-white border border-slate-200">
+                  <button
+                    type="button"
+                    id="hasJobToggle-no"
+                    onclick="setHasJob(false)"
+                    class="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-slate-800 text-white"
+                  >
+                    No
+                  </button>
+                  <button
+                    type="button"
+                    id="hasJobToggle-yes"
+                    onclick="setHasJob(true)"
+                    class="px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900"
+                  >
+                    Yes
+                  </button>
+                </div>
+              </div>
+
+              <!-- Smoothly expands ONLY when "Yes" is selected -->
+              <div id="jobDetailsFlowPanel" class="hidden pt-3 border-t border-slate-200/80 space-y-3.5">
+                <!-- 1. Job / Profession -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">What is your job?</label>
+                  <input
+                    type="text"
+                    id="mJob"
+                    placeholder="e.g. Business Owner, Salesman, Teacher..."
+                    class="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <!-- 2. Job Location (Quick Chips + Editable Input) -->
+                <div class="space-y-2">
+                  <label class="block text-xs font-semibold text-slate-700">Where is your job? (Job Location)</label>
+                  <div id="jobLocationChipsContainer" class="flex flex-wrap gap-1.5"></div>
+                  <input
+                    type="text"
+                    id="mJobLocation"
+                    placeholder="Or type specific city, state, or country..."
+                    class="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <!-- 3. Job Time (Quick Chips + Custom Start/End Time) -->
+                <div class="space-y-2">
+                  <label class="block text-xs font-semibold text-slate-700">Job Time</label>
+                  <div id="jobTimeChipsContainer" class="flex flex-wrap gap-1.5"></div>
+                  <div id="customJobTimePanel" class="hidden pt-1 grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Start Time</label>
+                      <input
+                        type="time"
+                        id="mJobStartTime"
+                        class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">End Time</label>
+                      <input
+                        type="time"
+                        id="mJobEndTime"
+                        class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 4. Working Days (Multi-select Day Chips) -->
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <label class="block text-xs font-semibold text-slate-700">Working Days</label>
+                    <button
+                      type="button"
+                      onclick="selectAllWorkingDays()"
+                      class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                    >
+                      Select Mon–Sat
+                    </button>
+                  </div>
+                  <div id="jobWorkingDaysContainer" class="flex flex-wrap gap-1.5"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============================================================= -->
+          <!-- STEP 3: HOME AVAILABILITY, DAILY FREE TIME & COMMITTEE        -->
+          <!-- ============================================================= -->
+          <div id="formStep-3" class="hidden space-y-4">
+
+            <!-- 1. Home Availability Toggle Chips -->
+            <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3">
+              <p class="text-xs font-bold text-slate-800">Home Availability</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  id="homeToggle-home"
+                  onclick="setHomeAvailability('Mostly staying at home')"
+                  class="h-10 px-3.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-2 bg-emerald-600 text-white border-emerald-600"
+                >
+                  <i data-lucide="home" class="w-4 h-4"></i>
+                  <span>Mostly staying at home</span>
+                </button>
+                <button
+                  type="button"
+                  id="homeToggle-elsewhere"
+                  onclick="setHomeAvailability('Staying somewhere else')"
+                  class="h-10 px-3.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center justify-center gap-2 bg-white text-slate-700 border-slate-200 hover:border-emerald-300"
+                >
+                  <i data-lucide="map-pin" class="w-4 h-4"></i>
+                  <span>Staying somewhere else</span>
+                </button>
+              </div>
+
+              <!-- Smoothly expands ONLY when "Staying somewhere else" is selected -->
+              <div id="stayingElsewherePanel" class="hidden pt-2.5 border-t border-slate-200/80 space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Where staying / Place (Optional)</label>
+                  <input
+                    type="text"
+                    id="mStayingPlace"
+                    placeholder="Hostel, city, or workplace..."
+                    class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-semibold text-slate-700">When coming home?</label>
+                    <button
+                      type="button"
+                      onclick="toggleAddComeHomeOption(true)"
+                      class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                    >
+                      + Add option
+                    </button>
+                  </div>
+
+                  <div id="comeHomeChipsContainer" class="flex flex-wrap gap-1.5"></div>
+
+                  <!-- Inline quick add custom "When coming home?" option -->
+                  <div id="customComeHomeBox" class="hidden flex items-center gap-2 pt-1">
+                    <input
+                      type="text"
+                      id="customComeHomeInput"
+                      placeholder="Type custom schedule (e.g. Semester holidays)..."
+                      class="flex-1 h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onclick="confirmAddComeHomeOption()"
+                      class="h-9 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Add
+                    </button>
+                    <button
+                      type="button"
+                      onclick="toggleAddComeHomeOption(false)"
+                      class="h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Daily Free Time Selectable Chips -->
+            <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-bold text-slate-800">Daily Free Time</p>
+                <span class="text-[11px] text-slate-400">Select one or more</span>
+              </div>
+
+              <div id="dailyFreeChipsContainer" class="flex flex-wrap gap-2"></div>
+
+              <!-- Smoothly reveals Start Time & End Time when Custom Time is toggled on -->
+              <div id="customFreeTimePanel" class="hidden pt-2.5 border-t border-slate-200/80 grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Start Time</label>
+                  <input
+                    type="time"
+                    id="mFreeStartTime"
+                    class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">End Time</label>
+                  <input
+                    type="time"
+                    id="mFreeEndTime"
+                    class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Committee & Role (Conditional Cascading Selection) -->
+            <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-bold text-slate-800">In Committee?</p>
+                <div class="inline-flex p-0.5 rounded-xl bg-white border border-slate-200">
+                  <button
+                    type="button"
+                    id="commToggle-no"
+                    onclick="setInCommittee(false)"
+                    class="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-slate-800 text-white"
+                  >
+                    No
+                  </button>
+                  <button
+                    type="button"
+                    id="commToggle-yes"
+                    onclick="setInCommittee(true)"
+                    class="px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900"
+                  >
+                    Yes
+                  </button>
+                </div>
+              </div>
+
+              <div id="committeeFlowPanel" class="hidden pt-3 border-t border-slate-200/80 space-y-3.5">
+                <!-- Level 1: Committee Level -->
+                <div>
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">1. Committee Level</label>
+                  <div id="committeeLevelContainer" class="grid grid-cols-2 gap-2"></div>
+                </div>
+
+                <!-- Level 2A: If Unit Executive or Sector Executive -->
+                <div id="executivePostWrap" class="hidden space-y-1.5">
+                  <label class="block text-xs font-semibold text-slate-700">Type the post (Optional)</label>
+                  <input
+                    type="text"
+                    id="mExecutivePost"
+                    placeholder="e.g. Executive Member, Coordinator..."
+                    class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <!-- Level 2B: If Unit Secretariat or Sector Secretariat -->
+                <div id="secretariatRoleWrap" class="hidden space-y-2">
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">2. Secretariat Role</label>
+                  <div id="secretariatRoleContainer" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- Level 3: If Wing Secretary is selected -->
+                <div id="wingChoiceWrap" class="hidden space-y-2 pt-2 border-t border-slate-200/80">
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-700">3. Select Wing</label>
+                  <div id="wingChoiceContainer" class="flex flex-wrap gap-1.5"></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Modal Footer Navigation (Compact & Neatly Contained) -->
+        <div class="pt-3.5 mt-4 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            id="prevStepBtn"
+            onclick="prevMemberStep()"
+            class="hidden h-9 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+          >
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Back</span>
+          </button>
+
+          <div class="flex flex-wrap items-center justify-end gap-1.5 ml-auto">
+            <button
+              type="button"
+              onclick="closeMemberModal()"
+              class="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer shrink-0"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              id="quickSaveBtn"
+              onclick="document.getElementById('memberForm').requestSubmit()"
+              class="hidden h-9 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer shrink-0"
+            >
+              Save
+            </button>
+
+            <button
+              type="button"
+              id="nextStepBtn"
+              onclick="nextMemberStep()"
+              class="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer shrink-0"
+            >
+              <span>Next</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+
+            <button
+              type="submit"
+              id="finalSaveBtn"
+              class="hidden h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer shrink-0"
+            >
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>Save Member</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL B: ADD / EDIT PROJECT                                           -->
+  <!-- ===================================================================== -->
+  <div id="projectModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl max-w-lg w-full overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="projectModalTitle" class="text-base font-bold text-slate-900">Add Project</h3>
+          <p class="text-xs text-slate-500">Create or update a sector or unit project</p>
+        </div>
+        <button type="button" onclick="closeProjectModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="projectForm" onsubmit="saveProjectSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="pEditId" value="" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Project Title *</label>
+          <input type="text" id="pTitle" required placeholder="e.g. Sector Leadership Camp" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Wing / Department</label>
+            <select id="pWing" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Scope</label>
+            <select id="pScope" onchange="toggleProjectScopeTarget()" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500">
+              <option value="Sector">Sector</option>
+              <option value="Unit">Unit</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="pScopeUnitWrapper" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Target Unit</label>
+          <select id="pScopeUnit" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500"></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Start Date</label>
+            <input type="date" id="pStartDate" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">End Date</label>
+            <input type="date" id="pEndDate" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Publish Status</label>
+          <select id="pStatus" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500">
+            <option value="Published">Published</option>
+            <option value="Draft">Draft</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Summary</label>
+          <textarea id="pSummary" rows="3" placeholder="Brief description of the project..." class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-500"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+          <button type="button" onclick="closeProjectModal()" class="h-10 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">Cancel</button>
+          <button type="submit" class="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs cursor-pointer">Save Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION SCRIPT                                                    -->
+  <!-- ===================================================================== -->
+  <script>
+    // Firebase project configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyDI5EF-rVuERIETCCX1Otf2ZsTTZhCwpWU",
+      authDomain: "gudalur-sector-hub.firebaseapp.com",
+      projectId: "gudalur-sector-hub",
+      storageBucket: "gudalur-sector-hub.firebasestorage.app",
+      messagingSenderId: "881510429303",
+      appId: "1:881510429303:web:3dc8921930f2e582f4cc72",
+      measurementId: "G-WTL946VF9J"
+    };
+
+    // Initialize Firebase (Compat SDKs are loaded in the document head).
+    const firebaseApp = firebase.apps.length
+      ? firebase.app()
+      : firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const SUPER_ADMIN_EMAIL = "mrsalugdr@gmail.com";
+
+    const DEFAULT_WINGS = [
+      "Sector Executive",
+      "Academic & Career",
+      "Kalalayam & Arts",
+      "Students Wing",
+      "Media & IT",
+      "Social Relief"
+    ];
+
+    const DEFAULT_COMMITTEE_ROLES = [
+      "President",
+      "Secretary",
+      "Treasurer",
+      "Vice President",
+      "Joint Secretary",
+      "Convener",
+      "Executive Member"
+    ];
+
+    const DEFAULT_JOB_OPTIONS = [
+      "Student",
+      "No Job",
+      "Private Job",
+      "Business",
+      "Government / Teaching",
+      "Freelance"
+    ];
+
+    const DEFAULT_STAY_OPTIONS = [
+      "Always at Home",
+      "Staying at Home",
+      "Hostel / Outside",
+      "Working Away (Weekends Home)",
+      "Working Away (Monthly Home)"
+    ];
+
+    const DEFAULT_COME_HOME_OPTIONS = [
+      "Weekly",
+      "2 Weeks (Bi-weekly)",
+      "Monthly",
+      "Rarely",
+      "No fixed time"
+    ];
+
+    const DAILY_FREE_OPTIONS = [
+      "Morning",
+      "Afternoon",
+      "Evening",
+      "Night",
+      "Custom Time"
+    ];
+
+    const JOB_LOCATION_PRESETS = [
+      "Native District",
+      "Tamil Nadu",
+      "Outside Kerala",
+      "Outside District (Kerala)",
+      "Outside India"
+    ];
+
+    const JOB_TIME_PRESETS = [
+      "Morning to Evening (9 AM – 6 PM)",
+      "Morning Shift",
+      "Evening / Night Shift",
+      "Flexible / Business",
+      "Custom Time"
+    ];
+
+    const WORKING_DAYS_OPTIONS = [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ];
+
+    const COMMITTEE_LEVELS = [
+      "Unit Executive",
+      "Unit Secretariat",
+      "Sector Executive",
+      "Sector Secretariat"
+    ];
+
+    const SECRETARIAT_ROLES = [
+      "President",
+      "General Secretary",
+      "Executive Secretary",
+      "Wing Secretary",
+      "Secretariat Member"
+    ];
+
+    const WING_OPTIONS = [
+      "QD",
+      "GD",
+      "Befi",
+      "Let's Smile",
+      "Smart Core",
+      "PR"
+    ];
+
+    const appState = {
+      currentUser: null,
+      activeView: "projects",
+      projectStatusFilter: "ALL",
+// ... existing code ... -->
+              try {
+                localStorage.setItem(HUB_SYNC_STORAGE_KEY, JSON.stringify(data));
+              } catch (_) {}
+              if (appState.currentUser) {
+                renderAllViews();
+              }
+            },
+            err => console.warn("Firestore snapshot warning:", err)
+// ... existing code ... -->
+    async function handleEmailLogin(event) {
+      event.preventDefault();
+      const email = (document.getElementById("loginEmail")?.value || "").trim();
+      const password = document.getElementById("loginPassword")?.value || "";
+      if (!auth) {
+        showAuthError("Authentication service unavailable. Please check your connection.");
+        return;
+      }
+      try {
+        const cred = await auth.signInWithEmailAndPassword(email, password);
+        if ((cred.user?.email || "").toLowerCase() !== SUPER_ADMIN_EMAIL.toLowerCase()) {
+          await auth.signOut();
+          showAuthError("Access denied. Only Super Admin email is authorized.");
+          return;
+        }
+        document.getElementById("authErrorBanner")?.classList.add("hidden");
+      } catch (err) {
+        showAuthError(err?.message || "Failed to sign in.");
+      }
+    }
+
+    async function handleGoogleLogin() {
+      if (!auth) {
+        showAuthError("Authentication service unavailable. Please check your connection.");
+        return;
+      }
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        const cred = await auth.signInWithPopup(provider);
+        if ((cred.user?.email || "").toLowerCase() !== SUPER_ADMIN_EMAIL.toLowerCase()) {
+          await auth.signOut();
+          showAuthError("Access denied. Only Super Admin email is authorized.");
+          return;
+        }
+        document.getElementById("authErrorBanner")?.classList.add("hidden");
+      } catch (err) {
+        showAuthError(err?.message || "Google Sign-In failed.");
+      }
+    }
+
+    async function handleSignOut() {
+      appState.currentUser = null;
+      if (auth && auth.currentUser) {
+        try {
+          await auth.signOut();
+        } catch (_) {}
+      }
+      setActiveScreen("signin");
+    }
+
+    function toggleMobileSidebar(forceOpen) {
+// ... existing code ... -->
+      if (auth) {
+        auth.onAuthStateChanged(user => {
+          if (user && (user.email || "").toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
+            appState.currentUser = user;
+            setActiveScreen("dashboard");
+            document.getElementById("loggedInEmailDisplay").textContent = user.email;
+            document.getElementById("sessionRoleTitle").textContent = "Super Admin";
+            const mobileLbl = document.getElementById("mobileModeLabel");
+            if (mobileLbl) mobileLbl.textContent = "Super Admin";
+            renderAllViews();
+            switchView(appState.activeView || "projects");
+            window.scrollTo(0, 0);
+          } else {
+            appState.currentUser = null;
+            setActiveScreen("signin");
+          }
+          if (window.lucide) lucide.createIcons();
+        });
+      } else {
+        setActiveScreen("signin");
+      }
+    });
+  </script>
+</body>
+</html>
