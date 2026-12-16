@@ -1,0 +1,3359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSF Gudalur Sector • Super Admin Control Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SheetJS (XLSX) for Excel & CSV Import/Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Firebase JS SDK v10 Compat -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    button, a, input, select, textarea, label {
+      touch-action: manipulation;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-auto pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. SUPER ADMIN SIGN-IN GATE                                           -->
+  <!-- ===================================================================== -->
+  <div id="authGateView" data-screen="signin" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-slate-50 to-emerald-50/40">
+    <div class="w-full max-w-md bg-white border border-slate-200/90 rounded-2xl shadow-lg overflow-hidden">
+      <div class="h-1.5 w-full bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+
+      <div class="p-7 sm:p-9">
+        <!-- Brand Emblem & Title -->
+        <div class="flex flex-col items-center text-center mb-7">
+          <div class="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 p-1.5 flex items-center justify-center shadow-xs mb-3.5 overflow-hidden">
+            <img
+              src="https://www.google.com/s2/favicons?domain=ssfkerala.org&sz=128"
+              alt="SSF Kerala Logo"
+              class="w-full h-full object-contain rounded-lg"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+            />
+            <div class="hidden w-full h-full rounded-xl bg-gradient-to-br from-[#3AB648] to-[#2F6398] text-white font-extrabold text-sm tracking-wider items-center justify-center">
+              SSF
+            </div>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+            SSF Gudalur Sector
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Super Admin Control Hub • Sign in to manage workspace
+          </p>
+        </div>
+
+        <!-- Email & Password Form -->
+        <form id="emailLoginForm" onsubmit="handleEmailLogin(event)" class="space-y-4">
+          <div>
+            <label for="loginEmail" class="block text-xs font-semibold text-slate-700 mb-1.5">Email Address</label>
+            <input
+              type="email"
+              id="loginEmail"
+              required
+              autocomplete="username"
+              placeholder="Enter your email address"
+              class="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
+            />
+          </div>
+
+          <div>
+            <label for="loginPassword" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+            <div class="relative">
+              <input
+                type="password"
+                id="loginPassword"
+                required
+                autocomplete="current-password"
+                placeholder="Enter password"
+                class="w-full h-11 pl-3.5 pr-11 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
+              />
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('loginPassword', this)"
+                aria-label="Toggle password visibility"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
+              >
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            id="emailSignInBtn"
+            class="w-full h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+          >
+            <span>Sign In</span>
+          </button>
+        </form>
+
+        <!-- Divider -->
+        <div class="relative my-5">
+          <div class="absolute inset-0 flex items-center">
+            <div class="w-full border-t border-slate-200"></div>
+          </div>
+          <div class="relative flex justify-center text-xs">
+            <span class="px-3 bg-white text-slate-400 font-medium">or</span>
+          </div>
+        </div>
+
+        <!-- Google Sign-In Button -->
+        <button
+          type="button"
+          id="googleSignInBtn"
+          onclick="handleGoogleLogin()"
+          class="w-full h-11 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm flex items-center justify-center gap-2.5 shadow-2xs transition-all cursor-pointer"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.37 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.37 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Sign in with Google</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MAIN SUPER ADMIN DASHBOARD VIEW (INSIDE APP)                       -->
+  <!-- ===================================================================== -->
+  <div id="adminAppView" data-screen="dashboard" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile Top Header -->
+    <header class="no-print lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-5 h-16 sm:h-18 py-2 flex items-center justify-between shadow-2xs">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200 p-1.5 flex items-center justify-center overflow-hidden shrink-0">
+          <img
+            src="https://www.google.com/s2/favicons?domain=ssfkerala.org&sz=128"
+            alt="SSF Logo"
+            class="w-full h-full object-contain rounded-md"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <div class="hidden w-full h-full rounded-lg bg-gradient-to-br from-[#3AB648] to-[#2F6398] text-white font-extrabold text-sm items-center justify-center">
+            SSF
+          </div>
+        </div>
+        <div>
+          <span class="font-extrabold text-base text-slate-900 tracking-tight block leading-snug">SSF Gudalur Sector</span>
+          <span id="mobileModeLabel" class="text-[11px] text-emerald-700 font-semibold block mt-0.5">Super Admin</span>
+        </div>
+      </div>
+      <button
+        type="button"
+        onclick="toggleMobileSidebar()"
+        class="p-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+        aria-label="Open menu"
+      >
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </header>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobileSidebarBackdrop" onclick="toggleMobileSidebar(false)" class="no-print hidden fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-xs lg:hidden pointer-events-none"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="adminSidebar" class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-68 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0 pointer-events-none lg:pointer-events-auto">
+      <div class="p-5 overflow-y-auto">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between pb-5 mb-5 border-b border-slate-100">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200 p-1 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+              <img
+                src="https://www.google.com/s2/favicons?domain=ssfkerala.org&sz=128"
+                alt="SSF Kerala Logo"
+                class="w-full h-full object-contain rounded-md"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div class="hidden w-full h-full rounded-lg bg-gradient-to-br from-[#3AB648] to-[#2F6398] text-white font-extrabold text-xs tracking-wider items-center justify-center">
+                SSF
+              </div>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 tracking-tight leading-tight">SSF Gudalur Sector</h2>
+              <span id="sidebarModeBadge" class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Super Admin
+              </span>
+            </div>
+          </div>
+          <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Primary Navigation Links (Default landing view: Projects) -->
+        <nav class="space-y-1">
+          <button type="button" onclick="switchView('projects')" data-nav="projects" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-emerald-50 text-emerald-800">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="folder-kanban" class="w-4 h-4 text-emerald-600"></i>
+              <span>Projects</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="switchView('members')" data-nav="members" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="users" class="w-4 h-4"></i>
+              <span>Members Directory</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="switchView('committee')" data-nav="committee" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+              <span>Committee &amp; Wings</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="switchView('units')" data-nav="units" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+              <span>Units</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="switchView('outreach')" data-nav="outreach" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>WhatsApp &amp; IG Outreach</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="switchView('schedules')" data-nav="schedules" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+              <span>Schedules &amp; Alerts</span>
+            </span>
+            <span id="navSchedulesBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">0</span>
+          </button>
+
+          <button type="button" onclick="switchView('access')" data-nav="access" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+              <span>Leader Access &amp; Sync</span>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Footer User Card -->
+      <div class="p-4 border-t border-slate-100 bg-slate-50/70 space-y-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+            SA
+          </div>
+          <div class="min-w-0 flex-1">
+            <p id="sessionRoleTitle" class="text-xs font-bold text-slate-800 truncate">Super Admin</p>
+            <p id="loggedInEmailDisplay" class="text-[11px] text-slate-500 truncate">mrsalugdr@gmail.com</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="handleSignOut()"
+          class="w-full h-9 px-3 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-700 hover:text-rose-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+        >
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main id="adminMainContent" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6 scroll-pt-16 lg:scroll-pt-0">
+
+      <!-- ================================================================= -->
+      <!-- VIEW 1: PROJECTS (DEFAULT LANDING VIEW)                           -->
+      <!-- ================================================================= -->
+      <section id="view-projects" class="admin-view bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden scroll-mt-16 lg:scroll-mt-0">
+        <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Projects</h2>
+            <p class="text-xs text-slate-500">Track running, upcoming, and completed sector &amp; unit projects by timeline</p>
+          </div>
+
+          <div class="no-print flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onclick="window.print()"
+              class="h-10 px-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <i data-lucide="file-down" class="w-4 h-4 text-emerald-600"></i>
+              <span>Export PDF</span>
+            </button>
+            <button
+              type="button"
+              onclick="openProjectModal()"
+              class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Project</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="no-print px-5 sm:px-6 py-3.5 bg-slate-50/80 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200 overflow-x-auto max-w-full shrink-0" role="tablist" aria-label="Project Timeline Filter">
+            <button type="button" data-pstatus="ALL" onclick="setProjectStatusFilter('ALL')" class="proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white whitespace-nowrap shrink-0 cursor-pointer">All</button>
+            <button type="button" data-pstatus="Running" onclick="setProjectStatusFilter('Running')" class="proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer">Running</button>
+            <button type="button" data-pstatus="Upcoming" onclick="setProjectStatusFilter('Upcoming')" class="proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer">Upcoming</button>
+            <button type="button" data-pstatus="Completed" onclick="setProjectStatusFilter('Completed')" class="proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer">Completed</button>
+          </div>
+
+          <div class="w-full md:w-64">
+            <select
+              id="projectWingFilter"
+              onchange="renderProjectsGrid()"
+              class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 cursor-pointer"
+            >
+              <option value="ALL">All Wings &amp; Departments</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-6">
+          <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 2: MEMBERS DIRECTORY                                         -->
+      <!-- ================================================================= -->
+      <section id="view-members" class="admin-view hidden bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div id="membersPopulatedHeader" class="hidden p-5 sm:p-6 border-b border-slate-200 space-y-3.5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">Members Directory</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Click any member to update photo, availability, free time &amp; committee</p>
+            </div>
+
+            <div class="no-print flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="window.print()"
+                class="h-9 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <i data-lucide="file-down" class="w-4 h-4 text-emerald-600"></i>
+                <span class="hidden sm:inline">PDF</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="triggerExcelImport()"
+                aria-label="Import Excel"
+                title="Import Excel Sheet"
+                class="h-9 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                <span class="hidden sm:inline">Import Excel</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="openMemberModal()"
+                aria-label="Add Member"
+                title="Add Member"
+                class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-xs transition-all cursor-pointer"
+              >
+                <i data-lucide="plus" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="no-print grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-6 relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input
+                type="text"
+                id="dirSearchInput"
+                oninput="renderMembersList()"
+                placeholder="Search name, nickname, contact, unit, or job..."
+                class="w-full h-10 pl-10 pr-4 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 transition-colors"
+              />
+            </div>
+
+            <div class="sm:col-span-3">
+              <select
+                id="dirUnitFilterSelect"
+                onchange="renderMembersList()"
+                class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer"
+              >
+                <option value="ALL">All Units</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-3">
+              <select
+                id="dirStatusFilterSelect"
+                onchange="renderMembersList()"
+                class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer"
+              >
+                <option value="ALL">All Profiles</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="INCOMPLETE">Incomplete</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="membersEmptyState" class="p-14 sm:p-20 flex flex-col items-center justify-center text-center">
+          <div id="emptyStateInitialTrigger" class="flex flex-col items-center">
+            <button
+              type="button"
+              onclick="toggleEmptyPlusOptions()"
+              aria-label="Add or Import Members"
+              class="w-16 h-16 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center shadow-2xs transition-all cursor-pointer"
+            >
+              <i data-lucide="plus" class="w-8 h-8"></i>
+            </button>
+            <p class="text-sm font-bold text-slate-800 mt-4">No members found</p>
+          </div>
+
+          <div id="emptyStateActionOptions" class="hidden flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onclick="openMemberModal()"
+              class="h-11 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-xs cursor-pointer"
+            >
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Add Member</span>
+            </button>
+            <button
+              type="button"
+              onclick="triggerExcelImport()"
+              class="h-11 px-5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-2xs cursor-pointer"
+            >
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+              <span>Import Excel Sheet</span>
+            </button>
+          </div>
+        </div>
+
+        <input
+          type="file"
+          id="excelFileInput"
+          accept=".xlsx,.xls,.csv"
+          onchange="handleExcelFileSelected(event)"
+          class="hidden"
+        />
+
+        <div id="membersListContainer" class="divide-y divide-slate-100"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 3: COMMITTEE & WINGS (TOGGLES: WINGS / COMMITTEE)            -->
+      <!-- ================================================================= -->
+      <section id="view-committee" class="admin-view hidden bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Committee &amp; Wings</h2>
+            <p class="text-xs text-slate-500">Switch between Wings management and Committee assignments</p>
+          </div>
+
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 self-start sm:self-auto">
+            <button type="button" id="toggleSubBtn-wings" onclick="setCommitteeSubView('wings')" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition-all cursor-pointer">
+              Wings
+            </button>
+            <button type="button" id="toggleSubBtn-committee" onclick="setCommitteeSubView('committee')" class="px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+              Committee
+            </button>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW A: WINGS -->
+        <div id="subview-wings" class="p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <form onsubmit="addNewWing(event)" class="flex items-center gap-2 flex-1 max-w-md">
+              <input
+                type="text"
+                id="newWingInput"
+                required
+                placeholder="Create new wing name..."
+                class="flex-1 h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-emerald-500"
+              />
+              <button
+                type="submit"
+                class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+              >
+                Add Wing
+              </button>
+            </form>
+
+            <div class="w-full sm:w-56">
+              <select
+                id="wingsTabFilter"
+                onchange="renderWingsManager()"
+                class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 cursor-pointer"
+              >
+                <option value="ALL">All Wings</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="wingsManagerList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- SUB-VIEW B: COMMITTEE -->
+        <div id="subview-committee" class="hidden p-5 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-cscope="ALL" onclick="setCommitteeScope('ALL')" class="cscope-btn h-8 px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white cursor-pointer">All</button>
+              <button type="button" data-cscope="SECTOR" onclick="setCommitteeScope('SECTOR')" class="cscope-btn h-8 px-3 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Sector</button>
+              <button type="button" data-cscope="UNIT" onclick="setCommitteeScope('UNIT')" class="cscope-btn h-8 px-3 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Unit</button>
+              <button type="button" data-cscope="WING" onclick="setCommitteeScope('WING')" class="cscope-btn h-8 px-3 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Wings</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="committeeUnitFilter" onchange="renderCommitteeAndWings()" class="h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                <option value="ALL">All Units</option>
+              </select>
+              <select id="committeeWingFilter" onchange="renderCommitteeAndWings()" class="h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                <option value="ALL">All Wings</option>
+              </select>
+              <button
+                type="button"
+                onclick="toggleAddCommitteePanel()"
+                class="h-8 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+              >
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Add Committee</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="addCommitteeRolePanel" class="hidden p-4 rounded-xl bg-emerald-50/50 border border-emerald-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-emerald-950">Add / Assign Committee Role</span>
+              <button type="button" onclick="toggleAddCommitteePanel(false)" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Done</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
+              <div class="lg:col-span-3">
+                <label for="commTypeSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Committee Type</label>
+                <select id="commTypeSelect" onchange="toggleCommitteeTargetFields(); renderCommitteeAndWings();" class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
+                  <option value="SECTOR">Sector Committee</option>
+                  <option value="UNIT">Unit Committee</option>
+                  <option value="WING">Sector Wing</option>
+                </select>
+              </div>
+
+              <div id="commUnitTargetWrap" class="hidden lg:col-span-3">
+                <label for="commUnitSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Unit</label>
+                <select id="commUnitSelect" onchange="renderCommitteeAndWings()" class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500"></select>
+              </div>
+
+              <div id="commWingTargetWrap" class="hidden lg:col-span-3">
+                <label for="commWingSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Wing</label>
+                <select id="commWingSelect" onchange="renderCommitteeAndWings()" class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500"></select>
+              </div>
+
+              <div class="lg:col-span-6">
+                <label for="commRoleQuickSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Committee Role</label>
+                <div class="flex items-center gap-2">
+                  <select id="commRoleQuickSelect" class="flex-1 h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
+                    <option value="President">President</option>
+                    <option value="Secretary">Secretary</option>
+                    <option value="Treasurer">Treasurer</option>
+                    <option value="Vice President">Vice President</option>
+                    <option value="Joint Secretary">Joint Secretary</option>
+                    <option value="Convener">Convener</option>
+                    <option value="Executive Member">Executive Member</option>
+                  </select>
+                  <button type="button" onclick="addCustomCommitteeRole()" class="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold shrink-0 cursor-pointer">
+                    + Role
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="committeeWingsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 4: UNITS MANAGER                                             -->
+      <!-- ================================================================= -->
+      <section id="view-units" class="admin-view hidden bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-200">
+          <h2 class="text-lg font-bold text-slate-900">Units</h2>
+          <p class="text-xs text-slate-500">Units populated dynamically from Excel imports or added, edited, and deleted manually</p>
+        </div>
+
+        <div class="p-5 sm:p-6 space-y-4">
+          <form onsubmit="addNewUnit(event)" class="flex items-center gap-2 max-w-md">
+            <input
+              type="text"
+              id="newUnitInput"
+              required
+              placeholder="Enter unit name..."
+              class="flex-1 h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-emerald-500"
+            />
+            <button
+              type="submit"
+              class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+            >
+              Add Unit
+            </button>
+          </form>
+
+          <div id="unitsManagerContainer" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 5: WHATSAPP & IG OUTREACH                                    -->
+      <!-- ================================================================= -->
+      <section id="view-outreach" class="admin-view hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4 h-fit">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">WhatsApp &amp; IG Outreach</h2>
+            <p class="text-xs text-slate-500">Compose personalized messages and send rapidly one-by-one</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-medium text-slate-400 mr-1">Insert Variable:</span>
+            <button type="button" onclick="insertVariable('{name}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold cursor-pointer">{name}</button>
+            <button type="button" onclick="insertVariable('{nickname}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold cursor-pointer">{nickname}</button>
+            <button type="button" onclick="insertVariable('{unit}')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-slate-700 text-xs font-medium cursor-pointer">{unit}</button>
+            <button type="button" onclick="insertVariable('{role}')" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-slate-700 text-xs font-medium cursor-pointer">{role}</button>
+          </div>
+
+          <textarea
+            id="outreachMessageInput"
+            rows="5"
+            oninput="updateOutreachPreview()"
+            class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-500 leading-relaxed"
+          >Assalamu Alaikum {nickname},
+Greetings from SSF Gudalur Sector ({unit}). Please stay updated on our upcoming sector programs.</textarea>
+
+          <!-- Rapid Queue Runner Card -->
+          <div id="rapidQueueCard" class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/90 to-teal-50/40 border border-emerald-200/90 space-y-3 shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                <span class="text-xs font-extrabold text-emerald-950 tracking-tight">Rapid Send Queue</span>
+                <span id="rapidQueueCounter" class="px-2.5 py-0.5 rounded-full bg-white border border-emerald-200 text-[11px] font-bold text-emerald-800 shadow-2xs">0 / 0</span>
+              </div>
+
+              <!-- Channel Toggle: WhatsApp | Instagram -->
+              <div class="inline-flex p-0.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                <button
+                  type="button"
+                  id="outreachChannelBtn-whatsapp"
+                  onclick="setOutreachChannel('whatsapp')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer bg-emerald-600 text-white"
+                >
+                  WhatsApp
+                </button>
+                <button
+                  type="button"
+                  id="outreachChannelBtn-instagram"
+                  onclick="setOutreachChannel('instagram')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900"
+                >
+                  Instagram
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px]">
+              <span id="outreachChannelHint" class="text-slate-500 font-medium">Opens WhatsApp with personalized text</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="selectAllFilteredOutreach()" class="font-bold text-emerald-700 hover:underline cursor-pointer">Select All</button>
+                <span class="text-slate-300">•</span>
+                <button type="button" onclick="clearOutreachSelection()" class="font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Clear</button>
+              </div>
+            </div>
+
+            <div class="w-full h-1.5 rounded-full bg-emerald-100 overflow-hidden">
+              <div id="rapidQueueProgressBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div id="rapidQueueCurrentBox" class="p-3.5 rounded-xl bg-white border border-emerald-200/80 shadow-2xs">
+              <p class="text-xs text-slate-500">Tick members on the right to build your custom list, then click <strong>Send &amp; Next</strong>.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="rapidSendNextBtn"
+                onclick="sendRapidQueueCurrentAndNext()"
+                disabled
+                class="flex-1 h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer disabled:cursor-not-allowed"
+              >
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                <span id="rapidSendNextLabel">Send &amp; Next</span>
+              </button>
+              <button
+                type="button"
+                onclick="skipRapidQueueCurrent()"
+                class="h-10 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Skip
+              </button>
+              <button
+                type="button"
+                onclick="resetRapidQueueProgress()"
+                class="h-10 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer"
+                title="Restart queue from first selected person"
+              >
+                Restart
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Current Message Preview</span>
+              <button type="button" onclick="copySampleMessage()" class="text-xs font-semibold text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>Copy</span>
+              </button>
+            </div>
+            <p id="outreachPreviewText" class="text-xs text-slate-700 whitespace-pre-line leading-relaxed"></p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex flex-col">
+          <div class="p-5 border-b border-slate-200 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-slate-900">Custom Recipient List (<span id="outreachRecipientCount">0</span>)</h3>
+              <span id="outreachSelectedBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">0 Selected</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <select id="outreachUnitFilter" onchange="renderOutreachRecipients()" class="h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
+                <option value="ALL">All Units</option>
+              </select>
+              <select id="outreachRoleFilter" onchange="renderOutreachRecipients()" class="h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
+                <option value="ALL">All Wings &amp; Departments</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="outreachRecipientsList" class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 6: SCHEDULES & MESSAGE ALERTS                                -->
+      <!-- ================================================================= -->
+      <section id="view-schedules" class="admin-view hidden space-y-6">
+        <div id="dueAlertsBanner" class="hidden p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-300 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
+              <i data-lucide="bell-ring" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[10px] font-extrabold uppercase tracking-wider">Alert Due Today</span>
+              <h3 id="dueAlertsBannerTitle" class="text-sm font-extrabold text-amber-950 mt-1">Scheduled Message Alert</h3>
+              <p id="dueAlertsBannerSub" class="text-xs text-amber-800 mt-0.5"></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              id="dueAlertsActionBtn"
+              class="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+            >
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>Send Now</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs h-fit">
+            <h2 class="text-lg font-bold text-slate-900 mb-1">Create Message Alert</h2>
+            <p class="text-xs text-slate-500 mb-4">Set monthly, multi-month, or date-based alerts for a group or specific people</p>
+
+            <form id="scheduleForm" onsubmit="saveScheduleSubmit(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Alert Title *</label>
+                <input type="text" id="schTitle" required placeholder="e.g. Monthly Hostel Students Check-in" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Alert Frequency</label>
+                <select id="schFrequency" onchange="toggleScheduleFrequencyFields()" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer">
+                  <option value="MONTHLY">Every Month (on a specific day)</option>
+                  <option value="EVERY_N_MONTHS">Every Few Months (e.g. Every 2 or 3 Months)</option>
+                  <option value="ONCE">Specific Date (One-time)</option>
+                  <option value="WEEKLY">Every Week</option>
+                </select>
+              </div>
+
+              <div id="schRecurringMonthBox" class="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div id="schMonthIntervalWrap" class="hidden">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Every How Many Months?</label>
+                  <select id="schMonthInterval" class="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500">
+                    <option value="2">Every 2 Months</option>
+                    <option value="3">Every 3 Months</option>
+                    <option value="4">Every 4 Months</option>
+                    <option value="6">Every 6 Months</option>
+                  </select>
+                </div>
+                <div id="schDayOfMonthWrap" class="col-span-2">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Day of the Month (1 – 31)</label>
+                  <input type="number" id="schDayOfMonth" min="1" max="31" value="15" class="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500" />
+                </div>
+              </div>
+
+              <div id="schWeeklyBox" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Day of the Week</label>
+                <select id="schWeekday" class="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500">
+                  <option value="5">Friday</option>
+                  <option value="6">Saturday</option>
+                  <option value="0">Sunday</option>
+                  <option value="1">Monday</option>
+                  <option value="2">Tuesday</option>
+                  <option value="3">Wednesday</option>
+                  <option value="4">Thursday</option>
+                </select>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div id="schDateWrap" class="hidden">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Alert Date *</label>
+                  <input type="date" id="schDate" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white focus:border-emerald-500" />
+                </div>
+                <div id="schTimeWrap" class="col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Alert Time</label>
+                  <input type="time" id="schTime" value="19:00" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white focus:border-emerald-500" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Target People / Group</label>
+                <select id="schTarget" onchange="toggleScheduleCustomPeoplePicker()" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer">
+                  <option value="ALL">All Sector Members</option>
+                </select>
+              </div>
+
+              <div id="schCustomPeopleBox" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-slate-700">Select Specific People (<span id="schCustomSelectedCount">0</span>)</span>
+                  <input
+                    type="text"
+                    id="schCustomPeopleSearch"
+                    oninput="renderScheduleCustomPeopleList()"
+                    placeholder="Filter name..."
+                    class="h-7 px-2.5 rounded-lg bg-white border border-slate-200 text-[11px] w-36 focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div id="schCustomPeopleList" class="max-h-36 overflow-y-auto divide-y divide-slate-100 bg-white rounded-lg border border-slate-200/80"></div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-semibold text-slate-700">Message Text *</label>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="insertScheduleVar('{nickname}')" class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold cursor-pointer">{nickname}</button>
+                    <button type="button" onclick="insertScheduleVar('{unit}')" class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold cursor-pointer">{unit}</button>
+                  </div>
+                </div>
+                <textarea id="schNotes" rows="3" required placeholder="Assalamu Alaikum {nickname}, monthly check-in from SSF {unit}..." class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-500"></textarea>
+              </div>
+
+              <button type="submit" class="w-full h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                <i data-lucide="bell-plus" class="w-4 h-4"></i>
+                <span>Save Alert Rule</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Active Message Alerts</h3>
+                <p class="text-xs text-slate-500">Alerts automatically trigger on the scheduled day and load recipients into Rapid Send</p>
+              </div>
+            </div>
+            <div id="schedulesListContainer" class="divide-y divide-slate-100"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 7: LEADER ACCESS & SYNC                                      -->
+      <!-- ================================================================= -->
+      <section id="view-access" class="admin-view hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs h-fit">
+          <div class="flex items-center justify-between mb-1">
+            <h2 id="accessFormTitle" class="text-lg font-bold text-slate-900">Create Leader Account</h2>
+            <button type="button" id="cancelEditAccessBtn" onclick="resetAccessForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Cancel Edit</button>
+          </div>
+          <p class="text-xs text-slate-500 mb-4">Assign User ID, Password, Unit/Wing/Sector scope &amp; ON/OFF features</p>
+
+          <form id="portalAccessForm" onsubmit="savePortalAccessSubmit(event)" class="space-y-3.5">
+            <input type="hidden" id="paEditId" value="" />
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Leader Display Name *</label>
+              <input type="text" id="paName" required placeholder="e.g. Chembala Unit Secretary" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-500" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Login User ID *</label>
+                <input type="text" id="paUserId" required placeholder="e.g. gdr_unit1" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono focus:outline-none focus:bg-white focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+                <input type="text" id="paPassword" required placeholder="Set password" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono focus:outline-none focus:bg-white focus:border-emerald-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Access Scope</label>
+                <select id="paRole" onchange="togglePortalUnitField()" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer">
+                  <option value="unit">Unit Leader (Single Unit Only)</option>
+                  <option value="wing">Sector Wing Leader</option>
+                  <option value="sector">Sector Executive (All Units)</option>
+                </select>
+              </div>
+              <div id="paUnitWrapper">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Unit</label>
+                <select id="paUnit" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer"></select>
+              </div>
+              <div id="paWingWrapper" class="hidden">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Wing</label>
+                <select id="paWing" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500 cursor-pointer"></select>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Feature Switches (On / Off)</p>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Projects (View, Tick &amp; PDF)</span>
+                <input type="checkbox" id="permProjects" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>View Members Directory</span>
+                <input type="checkbox" id="permViewMembers" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Add New Members</span>
+                <input type="checkbox" id="permAddMembers" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Edit Member Details</span>
+                <input type="checkbox" id="permEditMembers" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Delete Members</span>
+                <input type="checkbox" id="permDeleteMembers" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Download PDF Reports</span>
+                <input type="checkbox" id="permDownloadPdf" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>View Committee &amp; Wings</span>
+                <input type="checkbox" id="permCommittee" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>WhatsApp &amp; IG Outreach</span>
+                <input type="checkbox" id="permOutreach" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <span>Schedules &amp; Alerts</span>
+                <input type="checkbox" id="permSchedules" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="paActive" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span>Account Active (Can sign in)</span>
+            </label>
+
+            <button type="submit" class="w-full h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              <span id="paSubmitLabel">Save Leader Credentials</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Configured Leader Accounts</h3>
+              <p class="text-xs text-slate-500">Live synced with index.html portal</p>
+            </div>
+            <button type="button" onclick="syncHubToCloudAndLocal(true)" class="h-8 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer">
+              Sync Now
+            </button>
+          </div>
+          <div id="portalUsersListContainer" class="divide-y divide-slate-100"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL A: ADD / EDIT MEMBER (3-STEP SMOOTH GAMIFIED FLOW)              -->
+  <!-- ===================================================================== -->
+  <div id="memberModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden my-auto">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div>
+          <h3 id="memberModalTitle" class="text-base font-extrabold text-slate-900">Member Profile</h3>
+          <p id="memberModalSubtitle" class="text-xs text-slate-500 mt-0.5">Complete the 3 quick steps below</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeMemberModal()"
+          aria-label="Close modal"
+          class="w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="px-5 sm:px-6 pt-4 pb-3 bg-slate-50/70 border-b border-slate-200/80 space-y-3">
+        <div class="flex items-center justify-between text-[11px] font-bold">
+          <span id="stepProgressLabel" class="text-emerald-700">Step 1 of 3 • Basic &amp; Photo</span>
+          <span id="stepPercentLabel" class="text-slate-400">33%</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+          <div id="stepProgressBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 33.33%"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button
+            type="button"
+            id="stepTab-1"
+            onclick="goToMemberStep(1)"
+            class="h-8 px-2.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer bg-emerald-600 text-white shadow-2xs truncate"
+          >
+            1. Basic &amp; Photo
+          </button>
+          <button
+            type="button"
+            id="stepTab-2"
+            onclick="goToMemberStep(2)"
+            class="h-8 px-2.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 truncate"
+          >
+            2. Education &amp; Job
+          </button>
+          <button
+            type="button"
+            id="stepTab-3"
+            onclick="goToMemberStep(3)"
+            class="h-8 px-2.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 truncate"
+          >
+            3. Availability &amp; Role
+          </button>
+        </div>
+      </div>
+
+      <form id="memberForm" onsubmit="saveMemberSubmit(event)" class="p-5 sm:p-6">
+        <input type="hidden" id="mEditId" value="" />
+        <input type="hidden" id="mPhotoUrl" value="" />
+
+        <div class="max-h-[60vh] overflow-y-auto pr-1 space-y-4">
+
+          <!-- STEP 1: PHOTO, BASIC DETAILS, WHATSAPP & INSTAGRAM -->
+          <div id="formStep-1" class="space-y-4">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-14 h-14 rounded-full bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
+                  <img id="modalPhotoImg" src="" alt="Member Photo" class="hidden w-full h-full object-contain" />
+                  <div id="modalPhotoPlaceholder" class="flex flex-col items-center justify-center text-slate-400">
+                    <i data-lucide="camera" class="w-5 h-5"></i>
+                  </div>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-slate-900">Member Photo</p>
+                  <p id="modalPhotoStatus" class="text-[11px] text-slate-500 truncate">No photo uploaded yet</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <label class="h-9 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                  <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i>
+                  <span>Choose Photo</span>
+                  <input type="file" id="mPhotoFileInput" accept="image/*" class="hidden" onchange="handleMemberPhotoUpload(event)" />
+                </label>
+
+                <button
+                  type="button"
+                  id="modalDownloadPhotoBtn"
+                  onclick="downloadCurrentModalPhoto()"
+                  class="hidden h-9 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  title="Download Photo"
+                >
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">Download Photo</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  id="mName"
+                  required
+                  placeholder="Enter full name"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nickname (For WhatsApp)</label>
+                <input
+                  type="text"
+                  id="mNickname"
+                  placeholder="e.g. Wasee, Ayan"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Unit *</label>
+                <input
+                  type="text"
+                  id="mUnit"
+                  list="unitsDatalist"
+                  required
+                  placeholder="Select or type unit"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+                <datalist id="unitsDatalist"></datalist>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Instagram Username</label>
+                <input
+                  type="text"
+                  id="mInstagram"
+                  placeholder="@username"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Number</label>
+                <input
+                  type="tel"
+                  id="mWhatsapp"
+                  oninput="syncContactFromWhatsapp()"
+                  placeholder="WhatsApp number"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Contact Number</label>
+                <input
+                  type="tel"
+                  id="mPhone"
+                  placeholder="Contact / calling number"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+                <label class="mt-1.5 inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    id="mContactSame"
+                    onchange="toggleContactSame(this.checked)"
+                    class="w-3.5 h-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span>Same as WhatsApp Number</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+              <input
+                type="email"
+                id="mEmail"
+                placeholder="name@example.com"
+                class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth</label>
+                <input
+                  type="date"
+                  id="mDob"
+                  onchange="autoCalculateAgeFromDob()"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Age</label>
+                <input
+                  type="number"
+                  id="mAge"
+                  min="1"
+                  max="120"
+                  placeholder="Age"
+                  class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-emerald-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2: EDUCATION & JOB -->
+          <div id="formStep-2" class="hidden space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
+              <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="graduation-cap" class="w-4 h-4 text-emerald-600"></i>
+                <span>Education Details</span>
+              </p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Education Type</label>
+                  <input
+                    type="text"
+                    id="mEducationType"
+                    list="eduTypeDatalist"
+                    placeholder="e.g. Dawa, Higher Secondary, UG"
+                    class="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
+                  />
+                  <datalist id="eduTypeDatalist">
+                    <option value="Dawa"></option>
+                    <option value="Diploma"></option>
+                    <option value="Entrance Coaching"></option>
+                    <option value="Higher Secondary"></option>
+                    <option value="ITI"></option>
+                    <option value="PhD / Doctorate"></option>
+                    <option value="Postgraduate (PG)"></option>
+                    <option value="Professional Course"></option>
+                    <option value="SSLC or below"></option>
+                    <option value="Undergraduate (UG)"></option>
+                  </datalist>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Course</label>
+                  <input
+                    type="text"
+                    id="mCourse"
+                    placeholder="e.g. Plus Two, Junior Da'wa, B.Com"
+                    class="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Institution</label>
+                <input
+                  type="text"
+                  id="mInstitution"
+                  placeholder="School, College, or Dawa Academy name"
+                  class="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="briefcase" class="w-4 h-4 text-emerald-600"></i>
+                  <span>Do you have a job?</span>
+                </p>
+                <div class="inline-flex p-0.5 rounded-xl bg-white border border-slate-200">
+                  <button
+                    type="button"
+                    id="hasJobToggle-no"
+                    onclick="setHasJob(false)"
+                    class="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-slate-800 text-white"
+                  >
+                    No
+                  </button>
+                  <button
+                    type="button"
+                    id="hasJobToggle-yes"
+                    onclick="setHasJob(true)"
+                    class="px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900"
+                  >
+                    Yes
+                  </button>
+                </div>
+              </div>
+
+              <div id="jobDetailsFlowPanel" class="hidden pt-3 border-t border-slate-200/80 space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">What is your job?</label>
+                  <input
+                    type="text"
+                    id="mJob"
+                    placeholder="e.g. Business Owner, Salesman, Teacher..."
+                    class="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div class="space-y-2">
+                  <label class="block text-xs font-semibold text-slate-700">Where is your job? (Job Location)</label>
+                  <div id="jobLocationChipsContainer" class="flex flex-wrap gap-1.5"></div>
+                  <input
+                    type="text"
+                    id="mJobLocation"
+                    placeholder="Or type specific city, state, or country..."
+                    class="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div class="space-y-2">
+                  <label class="block text-xs font-semibold text-slate-700">Job Time</label>
+                  <div id="jobTimeChipsContainer" class="flex flex-wrap gap-1.5"></div>
+                  <div id="customJobTimePanel" class="hidden pt-1 grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Start Time</label>
+                      <input
+                        type="time"
+                        id="mJobStartTime"
+                        class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">End Time</label>
+                      <input
+                        type="time"
+                        id="mJobEndTime"
+                        class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <label class="block text-xs font-semibold text-slate-700">Working Days</label>
+                    <button
+                      type="button"
+                      onclick="selectAllWorkingDays()"
+                      class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                    >
+                      Select Mon–Sat
+                    </button>
+                  </div>
+                  <div id="jobWorkingDaysContainer" class="flex flex-wrap gap-1.5"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 3: HOME AVAILABILITY, DAILY FREE TIME & COMMITTEE -->
+          <div id="formStep-3" class="hidden space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3">
+              <p class="text-xs font-bold text-slate-800">Home Availability</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  id="homeToggle-home"
+                  onclick="setHomeAvailability('Mostly staying at home')"
+                  class="h-10 px-3.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-2 bg-emerald-600 text-white border-emerald-600"
+                >
+                  <i data-lucide="home" class="w-4 h-4"></i>
+                  <span>Mostly staying at home</span>
+                </button>
+                <button
+                  type="button"
+                  id="homeToggle-elsewhere"
+                  onclick="setHomeAvailability('Staying somewhere else')"
+                  class="h-10 px-3.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center justify-center gap-2 bg-white text-slate-700 border-slate-200 hover:border-emerald-300"
+                >
+                  <i data-lucide="map-pin" class="w-4 h-4"></i>
+                  <span>Staying somewhere else</span>
+                </button>
+              </div>
+
+              <div id="stayingElsewherePanel" class="hidden pt-2.5 border-t border-slate-200/80 space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Where staying / Place (Optional)</label>
+                  <input
+                    type="text"
+                    id="mStayingPlace"
+                    placeholder="Hostel, city, or workplace..."
+                    class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-semibold text-slate-700">When coming home?</label>
+                    <button
+                      type="button"
+                      onclick="toggleAddComeHomeOption(true)"
+                      class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                    >
+                      + Add option
+                    </button>
+                  </div>
+
+                  <div id="comeHomeChipsContainer" class="flex flex-wrap gap-1.5"></div>
+
+                  <div id="customComeHomeBox" class="hidden flex items-center gap-2 pt-1">
+                    <input
+                      type="text"
+                      id="customComeHomeInput"
+                      placeholder="Type custom schedule (e.g. Semester holidays)..."
+                      class="flex-1 h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onclick="confirmAddComeHomeOption()"
+                      class="h-9 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Add
+                    </button>
+                    <button
+                      type="button"
+                      onclick="toggleAddComeHomeOption(false)"
+                      class="h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-bold text-slate-800">Daily Free Time</p>
+                <span class="text-[11px] text-slate-400">Select one or more</span>
+              </div>
+
+              <div id="dailyFreeChipsContainer" class="flex flex-wrap gap-2"></div>
+
+              <div id="customFreeTimePanel" class="hidden pt-2.5 border-t border-slate-200/80 grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Start Time</label>
+                  <input
+                    type="time"
+                    id="mFreeStartTime"
+                    class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">End Time</label>
+                  <input
+                    type="time"
+                    id="mFreeEndTime"
+                    class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-bold text-slate-800">In Committee?</p>
+                <div class="inline-flex p-0.5 rounded-xl bg-white border border-slate-200">
+                  <button
+                    type="button"
+                    id="commToggle-no"
+                    onclick="setInCommittee(false)"
+                    class="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-slate-800 text-white"
+                  >
+                    No
+                  </button>
+                  <button
+                    type="button"
+                    id="commToggle-yes"
+                    onclick="setInCommittee(true)"
+                    class="px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900"
+                  >
+                    Yes
+                  </button>
+                </div>
+              </div>
+
+              <div id="committeeFlowPanel" class="hidden pt-3 border-t border-slate-200/80 space-y-3.5">
+                <div>
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">1. Committee Level</label>
+                  <div id="committeeLevelContainer" class="grid grid-cols-2 gap-2"></div>
+                </div>
+
+                <div id="executivePostWrap" class="hidden space-y-1.5">
+                  <label class="block text-xs font-semibold text-slate-700">Type the post (Optional)</label>
+                  <input
+                    type="text"
+                    id="mExecutivePost"
+                    placeholder="e.g. Executive Member, Coordinator..."
+                    class="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-medium focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div id="secretariatRoleWrap" class="hidden space-y-2">
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">2. Secretariat Role</label>
+                  <div id="secretariatRoleContainer" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div id="wingChoiceWrap" class="hidden space-y-2 pt-2 border-t border-slate-200/80">
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-700">3. Select Wing</label>
+                  <div id="wingChoiceContainer" class="flex flex-wrap gap-1.5"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3.5 mt-4 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            id="prevStepBtn"
+            onclick="prevMemberStep()"
+            class="hidden h-9 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+          >
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Back</span>
+          </button>
+
+          <div class="flex flex-wrap items-center justify-end gap-1.5 ml-auto">
+            <button
+              type="button"
+              onclick="closeMemberModal()"
+              class="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer shrink-0"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              id="quickSaveBtn"
+              onclick="document.getElementById('memberForm').requestSubmit()"
+              class="hidden h-9 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer shrink-0"
+            >
+              Save
+            </button>
+
+            <button
+              type="button"
+              id="nextStepBtn"
+              onclick="nextMemberStep()"
+              class="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer shrink-0"
+            >
+              <span>Next</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+
+            <button
+              type="submit"
+              id="finalSaveBtn"
+              class="hidden h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer shrink-0"
+            >
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>Save Member</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL B: ADD / EDIT PROJECT                                           -->
+  <!-- ===================================================================== -->
+  <div id="projectModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl max-w-lg w-full overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="projectModalTitle" class="text-base font-bold text-slate-900">Add Project</h3>
+          <p class="text-xs text-slate-500">Create or update a sector or unit project</p>
+        </div>
+        <button type="button" onclick="closeProjectModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="projectForm" onsubmit="saveProjectSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="pEditId" value="" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Project Title *</label>
+          <input type="text" id="pTitle" required placeholder="e.g. Sector Leadership Camp" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Wing / Department</label>
+            <select id="pWing" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Scope</label>
+            <select id="pScope" onchange="toggleProjectScopeTarget()" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500">
+              <option value="Sector">Sector</option>
+              <option value="Unit">Unit</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="pScopeUnitWrapper" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Target Unit</label>
+          <select id="pScopeUnit" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500"></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Start Date</label>
+            <input type="date" id="pStartDate" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">End Date</label>
+            <input type="date" id="pEndDate" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Checklist Tasks (Comma-separated)</label>
+          <input type="text" id="pChecklistInput" placeholder="e.g. Poster Release, Unit Circular, Attendance Sheet" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:bg-white focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Publish Status</label>
+          <select id="pStatus" class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:bg-white focus:border-emerald-500">
+            <option value="Published">Published</option>
+            <option value="Draft">Draft</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Summary</label>
+          <textarea id="pSummary" rows="3" placeholder="Brief description of the project..." class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-500"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+          <button type="button" onclick="closeProjectModal()" class="h-10 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">Cancel</button>
+          <button type="submit" class="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs cursor-pointer">Save Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION SCRIPT                                                    -->
+  <!-- ===================================================================== -->
+  <script>
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDI5EF-rVuERIETCCX1Otf2ZsTTZhCwpWU",
+      authDomain: "gudalur-sector-hub.firebaseapp.com",
+      projectId: "gudalur-sector-hub",
+      storageBucket: "gudalur-sector-hub.firebasestorage.app",
+      messagingSenderId: "881510429303",
+      appId: "1:881510429303:web:3dc8921930f2e582f4cc72",
+      measurementId: "G-WTL946VF9J"
+    };
+
+    const SUPER_ADMIN_EMAIL = "mrsalugdr@gmail.com";
+    const HUB_SYNC_STORAGE_KEY = "ssf_gudalur_hub_state_v1";
+
+    const DEFAULT_WINGS = [
+      "Sector Executive",
+      "Academic & Career",
+      "Kalalayam & Arts",
+      "Students Wing",
+      "Media & IT",
+      "Social Relief"
+    ];
+
+    const DEFAULT_COMMITTEE_ROLES = [
+      "President",
+      "Secretary",
+      "Treasurer",
+      "Vice President",
+      "Joint Secretary",
+      "Convener",
+      "Executive Member"
+    ];
+
+    const DEFAULT_COME_HOME_OPTIONS = [
+      "Weekly",
+      "2 Weeks (Bi-weekly)",
+      "Monthly",
+      "Rarely",
+      "No fixed time"
+    ];
+
+    const DAILY_FREE_OPTIONS = [
+      "Morning",
+      "Afternoon",
+      "Evening",
+      "Night",
+      "Custom Time"
+    ];
+
+    const JOB_LOCATION_PRESETS = [
+      "Native District",
+      "Tamil Nadu",
+      "Outside Kerala",
+      "Outside District (Kerala)",
+      "Outside India"
+    ];
+
+    const JOB_TIME_PRESETS = [
+      "Morning to Evening (9 AM – 6 PM)",
+      "Morning Shift",
+      "Evening / Night Shift",
+      "Flexible / Business",
+      "Custom Time"
+    ];
+
+    const WORKING_DAYS_OPTIONS = [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ];
+
+    const COMMITTEE_LEVELS = [
+      "Unit Executive",
+      "Unit Secretariat",
+      "Sector Executive",
+      "Sector Secretariat"
+    ];
+
+    const SECRETARIAT_ROLES = [
+      "President",
+      "General Secretary",
+      "Executive Secretary",
+      "Wing Secretary",
+      "Secretariat Member"
+    ];
+
+    const WING_OPTIONS = [
+      "QD",
+      "GD",
+      "Befi",
+      "Let's Smile",
+      "Smart Core",
+      "PR"
+    ];
+
+    let auth = null;
+    let db = null;
+
+    const appState = {
+      currentUser: null,
+      activeView: "projects",
+      projectStatusFilter: "ALL",
+      committeeSubView: "wings",
+      committeeScope: "ALL",
+      memberStep: 1,
+      draftHasJob: false,
+      draftJobLocationPreset: "",
+      draftJobTimePreset: "",
+      draftWorkingDays: [],
+      draftHomeAvailability: "Mostly staying at home",
+      draftComeHome: "",
+      draftDailyFree: [],
+      draftInCommittee: false,
+      draftCommitteeLevel: "",
+      draftSecretariatRole: "",
+      draftWingChoice: "",
+      outreachChannel: "whatsapp",
+      outreachSelectedIds: [],
+      outreachSentIds: [],
+      schSelectedPeopleIds: [],
+      hub: {
+        members: [],
+        projects: [],
+        wings: [...DEFAULT_WINGS],
+        units: [],
+        committeeRoles: [...DEFAULT_COMMITTEE_ROLES],
+        comeHomeOptions: [...DEFAULT_COME_HOME_OPTIONS],
+        committeeAssignments: {},
+        schedules: [],
+        portalUsers: []
+      }
+    };
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeAttr(val) {
+      return escapeHtml(val);
+    }
+
+    function showToast(msg, isError = false) {
+      const box = document.getElementById("toastContainer");
+      if (!box) return;
+      const el = document.createElement("div");
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 transition-all ${
+        isError ? "bg-rose-50 border-rose-200 text-rose-800" : "bg-slate-900 border-slate-800 text-white"
+      }`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${isError ? "bg-rose-500" : "bg-emerald-400"} shrink-0"></span><span>${escapeHtml(msg)}</span>`;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 220);
+      }, 2500);
+    }
+
+    function showAuthError(msg) {
+      let friendly = String(msg || "Sign-in failed. Please try again.");
+      if (friendly.includes("unauthorized-domain")) {
+        friendly = "Domain not authorized in Firebase settings.";
+      } else if (friendly.includes("operation-not-allowed")) {
+        friendly = "Google Sign-In is not enabled yet.";
+      } else if (friendly.includes("wrong-password") || friendly.includes("invalid-credential") || friendly.includes("user-not-found")) {
+        friendly = "Invalid email or password.";
+      } else if (friendly.includes("too-many-requests")) {
+        friendly = "Too many attempts. Try again shortly.";
+      } else if (friendly.length > 75) {
+        friendly = friendly.slice(0, 72) + "...";
+      }
+      showToast(friendly, true);
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isPwd = input.type === "password";
+      input.type = isPwd ? "text" : "password";
+      if (btn) {
+        btn.innerHTML = isPwd ? `<i data-lucide="eye-off" class="w-4 h-4"></i>` : `<i data-lucide="eye" class="w-4 h-4"></i>`;
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function applyHubData(data) {
+      if (!data || typeof data !== "object") return;
+      if (Array.isArray(data.members)) appState.hub.members = data.members;
+      if (Array.isArray(data.projects)) appState.hub.projects = data.projects;
+      if (Array.isArray(data.wings) && data.wings.length) appState.hub.wings = data.wings;
+      if (Array.isArray(data.units)) appState.hub.units = data.units;
+      if (Array.isArray(data.committeeRoles) && data.committeeRoles.length) appState.hub.committeeRoles = data.committeeRoles;
+      if (Array.isArray(data.comeHomeOptions) && data.comeHomeOptions.length) appState.hub.comeHomeOptions = data.comeHomeOptions;
+      if (data.committeeAssignments && typeof data.committeeAssignments === "object") {
+        appState.hub.committeeAssignments = data.committeeAssignments;
+      }
+      if (Array.isArray(data.schedules)) appState.hub.schedules = data.schedules;
+      if (Array.isArray(data.portalUsers)) appState.hub.portalUsers = data.portalUsers;
+    }
+
+    function loadLocalHubState() {
+      try {
+        const raw = localStorage.getItem(HUB_SYNC_STORAGE_KEY);
+        if (raw) applyHubData(JSON.parse(raw));
+      } catch (_) {}
+    }
+
+    async function syncHubToCloudAndLocal(notify = false) {
+      const payload = { ...appState.hub, updatedAt: Date.now() };
+      try {
+        localStorage.setItem(HUB_SYNC_STORAGE_KEY, JSON.stringify(payload));
+      } catch (_) {}
+      if (db) {
+        try {
+          await db.collection("sectorHub").doc("masterState").set(payload, { merge: true });
+          if (notify) showToast("Live synced with gudalur-sector-hub");
+        } catch (err) {
+          console.warn("Firestore sync warning:", err);
+          if (notify) showToast("Saved locally (Cloud sync pending)");
+        }
+      } else if (notify) {
+        showToast("Saved locally");
+      }
+    }
+
+    function initFirebaseMaster() {
+      try {
+        if (!window.firebase) return;
+        if (!firebase.apps.length) {
+          firebase.initializeApp(DEFAULT_FIREBASE_CONFIG);
+        }
+        auth = firebase.auth();
+        db = firebase.firestore();
+
+        db.collection("sectorHub")
+          .doc("masterState")
+          .onSnapshot(
+            doc => {
+              if (!doc.exists) return;
+              const data = doc.data() || {};
+              applyHubData(data);
+              try {
+                localStorage.setItem(HUB_SYNC_STORAGE_KEY, JSON.stringify(data));
+              } catch (_) {}
+              if (appState.currentUser) {
+                renderAllViews();
+              }
+            },
+            err => console.warn("Firestore snapshot warning:", err)
+          );
+      } catch (err) {
+        console.warn("Firebase init warning:", err);
+      }
+    }
+
+    function setActiveScreen(screen) {
+      document.getElementById("authGateView")?.classList.toggle("hidden", screen !== "signin");
+      document.getElementById("adminAppView")?.classList.toggle("hidden", screen !== "dashboard");
+    }
+
+    async function handleEmailLogin(event) {
+      event.preventDefault();
+      const email = (document.getElementById("loginEmail")?.value || "").trim();
+      const password = document.getElementById("loginPassword")?.value || "";
+      if (!auth) {
+        showAuthError("Connection unavailable.");
+        return;
+      }
+      try {
+        const cred = await auth.signInWithEmailAndPassword(email, password);
+        if ((cred.user?.email || "").toLowerCase() !== SUPER_ADMIN_EMAIL.toLowerCase()) {
+          await auth.signOut();
+          showAuthError("Only Super Admin email is authorized.");
+          return;
+        }
+      } catch (err) {
+        showAuthError(err?.code || err?.message || "Failed to sign in.");
+      }
+    }
+
+    async function handleGoogleLogin() {
+      if (!auth) {
+        showAuthError("Connection unavailable.");
+        return;
+      }
+      const btn = document.getElementById("googleSignInBtn");
+      const originalHtml = btn ? btn.innerHTML : "";
+      try {
+        if (btn) {
+          btn.disabled = true;
+          btn.classList.add("opacity-70");
+        }
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+
+        const isMobileOrInApp = /Android|iPhone|iPad|iPod|FBAN|FBAV|Instagram|WebView|wv/i.test(navigator.userAgent || "");
+        if (isMobileOrInApp) {
+          await auth.signInWithRedirect(provider);
+          return;
+        }
+
+        const cred = await auth.signInWithPopup(provider);
+        if ((cred.user?.email || "").toLowerCase() !== SUPER_ADMIN_EMAIL.toLowerCase()) {
+          await auth.signOut();
+          showAuthError("Only Super Admin email is authorized.");
+          return;
+        }
+      } catch (err) {
+        const code = err?.code || "";
+        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+          try {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: "select_account" });
+            await auth.signInWithRedirect(provider);
+            return;
+          } catch (redirErr) {
+            showAuthError(redirErr?.code || redirErr?.message || "Google Sign-In failed.");
+          }
+        } else if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
+          showAuthError(code || err?.message || "Google Sign-In failed.");
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove("opacity-70");
+          if (originalHtml) btn.innerHTML = originalHtml;
+        }
+      }
+    }
+
+    async function handleSignOut() {
+      appState.currentUser = null;
+      if (auth && auth.currentUser) {
+        try {
+          await auth.signOut();
+        } catch (_) {}
+      }
+      setActiveScreen("signin");
+    }
+
+    function toggleMobileSidebar(forceOpen) {
+      const sb = document.getElementById("adminSidebar");
+      const bd = document.getElementById("mobileSidebarBackdrop");
+      if (!sb || !bd) return;
+      const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : sb.classList.contains("-translate-x-full");
+      if (shouldOpen) {
+        sb.classList.remove("-translate-x-full", "pointer-events-none");
+        bd.classList.remove("hidden", "pointer-events-none");
+      } else {
+        sb.classList.add("-translate-x-full", "pointer-events-none");
+        bd.classList.add("hidden", "pointer-events-none");
+      }
+    }
+
+    function switchView(viewKey) {
+      appState.activeView = viewKey;
+      document.querySelectorAll(".admin-view").forEach(v => v.classList.add("hidden"));
+      document.getElementById(`view-${viewKey}`)?.classList.remove("hidden");
+
+      document.querySelectorAll("#adminSidebar .nav-item").forEach(btn => {
+        const active = btn.dataset.nav === viewKey;
+        btn.className = active
+          ? "nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer bg-emerald-50 text-emerald-800"
+          : "nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer";
+      });
+      toggleMobileSidebar(false);
+    }
+
+    function renderAllViews() {
+      populateDropdowns();
+      renderProjectsGrid();
+      renderMembersList();
+      renderWingsManager();
+      renderCommitteeAndWings();
+      renderUnitsManager();
+      renderOutreachRecipients();
+      updateOutreachPreview();
+      renderSchedulesList();
+      renderPortalUsersList();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function populateDropdowns() {
+      const wings = appState.hub.wings || [];
+      const units = appState.hub.units || [];
+
+      const setSelectOptions = (id, firstOpt, items) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = (firstOpt ? `<option value="${firstOpt.val}">${firstOpt.label}</option>` : "") +
+          items.map(x => `<option value="${escapeAttr(x)}">${escapeHtml(x)}</option>`).join("");
+        if (prev && [...el.options].some(o => o.value === prev)) el.value = prev;
+      };
+
+      setSelectOptions("projectWingFilter", { val: "ALL", label: "All Wings & Departments" }, wings);
+      setSelectOptions("pWing", null, wings);
+      setSelectOptions("pScopeUnit", null, units);
+      setSelectOptions("dirUnitFilterSelect", { val: "ALL", label: "All Units" }, units);
+      setSelectOptions("wingsTabFilter", { val: "ALL", label: "All Wings" }, wings);
+      setSelectOptions("committeeUnitFilter", { val: "ALL", label: "All Units" }, units);
+      setSelectOptions("committeeWingFilter", { val: "ALL", label: "All Wings" }, wings);
+      setSelectOptions("commUnitSelect", null, units);
+      setSelectOptions("commWingSelect", null, wings);
+      setSelectOptions("outreachUnitFilter", { val: "ALL", label: "All Units" }, units);
+      setSelectOptions("outreachRoleFilter", { val: "ALL", label: "All Wings & Departments" }, wings);
+      setSelectOptions("paUnit", null, units);
+      setSelectOptions("paWing", null, wings);
+
+      const schTarget = document.getElementById("schTarget");
+      if (schTarget) {
+        schTarget.innerHTML = `
+          <option value="ALL">All Sector Members</option>
+          <option value="CUSTOM_PEOPLE">Specific People (Select Manually)</option>
+          ${units.map(u => `<option value="UNIT:${escapeAttr(u)}">Unit: ${escapeHtml(u)}</option>`).join("")}
+          ${wings.map(w => `<option value="WING:${escapeAttr(w)}">Wing: ${escapeHtml(w)}</option>`).join("")}
+        `;
+      }
+
+      const dl = document.getElementById("unitsDatalist");
+      if (dl) dl.innerHTML = units.map(u => `<option value="${escapeAttr(u)}"></option>`).join("");
+    }
+
+    /* ---------------- PROJECTS ---------------- */
+    function computeProjectTimeline(proj) {
+      if (proj.completed || proj.timelineStatus === "Completed") return "Completed";
+      const today = new Date().toISOString().split("T")[0];
+      if (proj.startDate && proj.startDate > today) return "Upcoming";
+      if (proj.endDate && proj.endDate < today) return "Completed";
+      return "Running";
+    }
+
+    function setProjectStatusFilter(status) {
+      appState.projectStatusFilter = status;
+      document.querySelectorAll(".proj-status-btn").forEach(btn => {
+        const active = btn.dataset.pstatus === status;
+        btn.className = active
+          ? "proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white whitespace-nowrap shrink-0 cursor-pointer"
+          : "proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer";
+      });
+      renderProjectsGrid();
+    }
+
+    function openProjectModal(editId = "") {
+      const form = document.getElementById("projectForm");
+      form?.reset();
+      document.getElementById("pEditId").value = editId;
+      document.getElementById("projectModalTitle").textContent = editId ? "Edit Project" : "Add Project";
+      document.getElementById("pScopeUnitWrapper")?.classList.add("hidden");
+
+      if (editId) {
+        const proj = (appState.hub.projects || []).find(p => p.id === editId);
+        if (proj) {
+          document.getElementById("pTitle").value = proj.title || "";
+          document.getElementById("pWing").value = proj.wing || "";
+          document.getElementById("pScope").value = proj.scope || "Sector";
+          toggleProjectScopeTarget();
+          document.getElementById("pScopeUnit").value = proj.scopeUnit || "";
+          document.getElementById("pStartDate").value = proj.startDate || "";
+          document.getElementById("pEndDate").value = proj.endDate || "";
+          document.getElementById("pStatus").value = proj.status || "Published";
+          document.getElementById("pSummary").value = proj.summary || "";
+          document.getElementById("pChecklistInput").value = (proj.checklist || []).map(t => t.text).join(", ");
+        }
+      }
+      document.getElementById("projectModal")?.classList.remove("hidden");
+    }
+
+    function closeProjectModal() {
+      document.getElementById("projectModal")?.classList.add("hidden");
+    }
+
+    function toggleProjectScopeTarget() {
+      const scope = document.getElementById("pScope")?.value;
+      document.getElementById("pScopeUnitWrapper")?.classList.toggle("hidden", scope !== "Unit");
+    }
+
+    function saveProjectSubmit(event) {
+      event.preventDefault();
+      const editId = document.getElementById("pEditId").value;
+      const rawTasks = document.getElementById("pChecklistInput")?.value || "";
+      const checklist = rawTasks.split(",").map(t => t.trim()).filter(Boolean).map(text => ({ text, done: false }));
+
+      const projData = {
+        id: editId || `proj_${Date.now()}`,
+        title: document.getElementById("pTitle").value.trim(),
+        wing: document.getElementById("pWing").value,
+        scope: document.getElementById("pScope").value,
+        scopeUnit: document.getElementById("pScope").value === "Unit" ? document.getElementById("pScopeUnit").value : "",
+        startDate: document.getElementById("pStartDate").value,
+        endDate: document.getElementById("pEndDate").value,
+        status: document.getElementById("pStatus").value,
+        summary: document.getElementById("pSummary").value.trim(),
+        checklist
+      };
+
+      if (editId) {
+        const idx = appState.hub.projects.findIndex(p => p.id === editId);
+        if (idx >= 0) appState.hub.projects[idx] = { ...appState.hub.projects[idx], ...projData };
+      } else {
+        appState.hub.projects.unshift({ ...projData, completed: false, unitUpdates: {} });
+      }
+
+      closeProjectModal();
+      syncHubToCloudAndLocal(true);
+      renderProjectsGrid();
+    }
+
+    function renderProjectsGrid() {
+      const grid = document.getElementById("projectsGrid");
+      if (!grid) return;
+      const wingFilter = document.getElementById("projectWingFilter")?.value || "ALL";
+      let list = appState.hub.projects || [];
+
+      if (appState.projectStatusFilter !== "ALL") {
+        list = list.filter(p => computeProjectTimeline(p) === appState.projectStatusFilter);
+      }
+      if (wingFilter !== "ALL") {
+        list = list.filter(p => (p.wing || "") === wingFilter);
+      }
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full p-10 text-center rounded-2xl border border-dashed border-slate-200 text-xs font-semibold text-slate-500">No projects found. Click <strong>Add Project</strong> to create one.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(proj => {
+        const timeline = computeProjectTimeline(proj);
+        const badgeClass = timeline === "Completed"
+          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+          : timeline === "Upcoming"
+            ? "bg-amber-50 text-amber-700 border-amber-200"
+            : "bg-sky-50 text-sky-700 border-sky-200";
+        const proofs = Object.entries(proj.unitUpdates || {});
+
+        return `
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${badgeClass}">${timeline}</span>
+                <div class="no-print flex items-center gap-2">
+                  <button type="button" onclick="openProjectModal('${escapeAttr(proj.id)}')" class="text-xs font-semibold text-slate-600 hover:underline cursor-pointer">Edit</button>
+                  <button type="button" onclick="deleteProjectById('${escapeAttr(proj.id)}')" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Delete</button>
+                </div>
+              </div>
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(proj.title)}</h3>
+                <p class="text-[11px] font-semibold text-emerald-700 mt-0.5">${escapeHtml(proj.wing || "Sector")} • ${escapeHtml(proj.scope === "Unit" && proj.scopeUnit ? proj.scopeUnit : "All Units")}</p>
+                <p class="text-xs text-slate-500 mt-1">${escapeHtml(proj.summary || "")}</p>
+              </div>
+
+              ${proofs.length ? `
+                <div class="pt-2.5 border-t border-slate-100 space-y-2">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Unit Completion Proofs (${proofs.length})</p>
+                  ${proofs.map(([uName, pr]) => `
+                    <div class="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80 text-xs space-y-1">
+                      <div class="flex justify-between font-bold text-emerald-900">
+                        <span>${escapeHtml(uName)}</span>
+                        <span>${escapeHtml(pr.date || "")}</span>
+                      </div>
+                      ${pr.photo ? `<img src="${escapeAttr(pr.photo)}" alt="Proof" class="w-full max-h-32 object-contain rounded-lg bg-white" />` : ""}
+                      ${pr.notes ? `<p class="text-slate-700">${escapeHtml(pr.notes)}</p>` : ""}
+                    </div>
+                  `).join("")}
+                </div>
+              ` : ""}
+            </div>
+
+            <div class="no-print pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+              <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                <input type="checkbox" ${timeline === "Completed" ? "checked" : ""} onchange="toggleAdminProjectDone('${escapeAttr(proj.id)}', this.checked)" class="w-4 h-4 rounded border-slate-300 text-emerald-600" />
+                <span>Mark Completed</span>
+              </label>
+              <span class="text-[11px] text-slate-400">${escapeHtml(proj.endDate || "")}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleAdminProjectDone(id, isDone) {
+      const proj = (appState.hub.projects || []).find(p => p.id === id);
+      if (!proj) return;
+      proj.completed = isDone;
+      proj.timelineStatus = isDone ? "Completed" : "Running";
+      syncHubToCloudAndLocal(true);
+      renderProjectsGrid();
+    }
+
+    function deleteProjectById(id) {
+      appState.hub.projects = (appState.hub.projects || []).filter(p => p.id !== id);
+      syncHubToCloudAndLocal(true);
+      renderProjectsGrid();
+    }
+
+    /* ---------------- MEMBERS DIRECTORY & 3-STEP FLOW ---------------- */
+    function toggleEmptyPlusOptions() {
+      document.getElementById("emptyStateInitialTrigger")?.classList.add("hidden");
+      document.getElementById("emptyStateActionOptions")?.classList.remove("hidden");
+    }
+
+    function triggerExcelImport() {
+      document.getElementById("excelFileInput")?.click();
+    }
+
+    function handleExcelFileSelected(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const wb = XLSX.read(e.target.result, { type: "binary" });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        rows.forEach((r, idx) => {
+          const name = r.Name || r.name || r["Full Name"] || "";
+          if (!name) return;
+          const unit = String(r.Unit || r.unit || "").trim();
+          if (unit && !appState.hub.units.includes(unit)) appState.hub.units.push(unit);
+          appState.hub.members.unshift({
+            id: `mem_${Date.now()}_${idx}`,
+            name: String(name).trim(),
+            nickname: String(r.Nickname || "").trim(),
+            unit,
+            whatsapp: String(r.WhatsApp || r.Phone || r.Mobile || "").trim(),
+            phone: String(r.Phone || r.WhatsApp || r.Mobile || "").trim(),
+            instagram: String(r.Instagram || "").trim(),
+            email: String(r.Email || "").trim(),
+            educationType: String(r.EducationType || r.Education || "").trim(),
+            course: String(r.Course || "").trim(),
+            institution: String(r.Institution || "").trim(),
+            hasJob: Boolean(r.Job && String(r.Job).toLowerCase() !== "no" && String(r.Job).toLowerCase() !== "student"),
+            job: String(r.Job || "No Job").trim(),
+            jobLocation: String(r.JobLocation || "").trim()
+          });
+        });
+        syncHubToCloudAndLocal(true);
+        renderAllViews();
+      };
+      reader.readAsBinaryString(file);
+    }
+
+    function isProfileComplete(m) {
+      return Boolean(m.name && m.unit && (m.whatsapp || m.phone) && m.homeAvailability);
+    }
+
+    function renderMembersList() {
+      const members = appState.hub.members || [];
+      const emptyBox = document.getElementById("membersEmptyState");
+      const popHeader = document.getElementById("membersPopulatedHeader");
+      const listBox = document.getElementById("membersListContainer");
+
+      if (!members.length) {
+        emptyBox?.classList.remove("hidden");
+        popHeader?.classList.add("hidden");
+        if (listBox) listBox.innerHTML = "";
+        return;
+      }
+
+      emptyBox?.classList.add("hidden");
+      popHeader?.classList.remove("hidden");
+
+      const q = (document.getElementById("dirSearchInput")?.value || "").trim().toLowerCase();
+      const unitFilter = document.getElementById("dirUnitFilterSelect")?.value || "ALL";
+      const statusFilter = document.getElementById("dirStatusFilterSelect")?.value || "ALL";
+
+      let filtered = members;
+      if (unitFilter !== "ALL") filtered = filtered.filter(m => m.unit === unitFilter);
+      if (statusFilter === "COMPLETED") filtered = filtered.filter(isProfileComplete);
+      if (statusFilter === "INCOMPLETE") filtered = filtered.filter(m => !isProfileComplete(m));
+      if (q) {
+        filtered = filtered.filter(m =>
+          (m.name || "").toLowerCase().includes(q) ||
+          (m.nickname || "").toLowerCase().includes(q) ||
+          (m.whatsapp || m.phone || "").toLowerCase().includes(q) ||
+          (m.unit || "").toLowerCase().includes(q) ||
+          (m.job || "").toLowerCase().includes(q)
+        );
+      }
+
+      listBox.innerHTML = filtered.map(m => {
+        const phone = (m.whatsapp || m.phone || "").trim();
+        const digits = phone.replace(/\D/g, "");
+        const waDigits = digits.length === 10 ? `91${digits}` : digits;
+        const igHandle = (m.instagram || "").replace(/^@/, "").trim();
+        return `
+          <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/60">
+            <div class="flex items-start gap-3.5 min-w-0">
+              <div class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                ${m.photoUrl
+                  ? `<img src="${escapeAttr(m.photoUrl)}" alt="${escapeAttr(m.name)}" class="w-full h-full object-contain" />`
+                  : `<span class="text-xs font-extrabold text-emerald-700">${escapeHtml((m.name || "M").slice(0, 2).toUpperCase())}</span>`}
+              </div>
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="text-sm font-bold text-slate-900">${escapeHtml(m.name)}</h4>
+                  ${m.nickname ? `<span class="text-xs text-slate-400">(${escapeHtml(m.nickname)})</span>` : ""}
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">${escapeHtml(m.unit || "")}</span>
+                </div>
+                <p class="text-xs font-mono text-slate-700">${escapeHtml(phone)}</p>
+                <p class="text-[11px] text-slate-500">${m.hasJob ? `Job: ${escapeHtml(m.job || "")} ${m.jobLocation ? "• " + escapeHtml(m.jobLocation) : ""}` : escapeHtml(m.course || m.educationType || "Student / No Job")}</p>
+              </div>
+            </div>
+            <div class="no-print flex flex-wrap items-center gap-2 shrink-0">
+              ${waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="h-8 px-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold inline-flex items-center">WhatsApp</a>` : ""}
+              ${igHandle ? `<a href="https://instagram.com/${encodeURIComponent(igHandle)}" target="_blank" rel="noopener" class="h-8 px-3 rounded-lg bg-pink-50 border border-pink-200 text-pink-800 text-xs font-bold inline-flex items-center">Instagram</a>` : ""}
+              <button type="button" onclick="openMemberModal('${escapeAttr(m.id)}')" class="h-8 px-3 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Edit</button>
+              <button type="button" onclick="deleteMemberById('${escapeAttr(m.id)}')" class="h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-rose-600 text-xs font-semibold cursor-pointer">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function goToMemberStep(step) {
+      appState.memberStep = step;
+      const stepLabels = {
+        1: "Step 1 of 3 • Basic & Photo",
+        2: "Step 2 of 3 • Education & Job",
+        3: "Step 3 of 3 • Availability & Role"
+      };
+      [1, 2, 3].forEach(s => {
+        document.getElementById(`formStep-${s}`)?.classList.toggle("hidden", s !== step);
+        const tab = document.getElementById(`stepTab-${s}`);
+        if (tab) {
+          tab.className = s === step
+            ? "h-8 px-2.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer bg-emerald-600 text-white shadow-2xs truncate"
+            : "h-8 px-2.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 truncate";
+        }
+      });
+      document.getElementById("stepProgressLabel").textContent = stepLabels[step];
+      document.getElementById("stepProgressBar").style.width = `${step === 3 ? 100 : step * 33.33}%`;
+      document.getElementById("stepPercentLabel").textContent = `${step === 3 ? 100 : step * 33}%`;
+      document.getElementById("prevStepBtn")?.classList.toggle("hidden", step === 1);
+      document.getElementById("nextStepBtn")?.classList.toggle("hidden", step === 3);
+      document.getElementById("quickSaveBtn")?.classList.toggle("hidden", step === 3);
+      document.getElementById("finalSaveBtn")?.classList.toggle("hidden", step !== 3);
+    }
+
+    function nextMemberStep() { if (appState.memberStep < 3) goToMemberStep(appState.memberStep + 1); }
+    function prevMemberStep() { if (appState.memberStep > 1) goToMemberStep(appState.memberStep - 1); }
+
+    function syncContactFromWhatsapp() {
+      if (document.getElementById("mContactSame")?.checked) {
+        document.getElementById("mPhone").value = document.getElementById("mWhatsapp").value;
+      }
+    }
+
+    function toggleContactSame(checked) {
+      if (checked) {
+        document.getElementById("mPhone").value = document.getElementById("mWhatsapp").value;
+      }
+    }
+
+    function autoCalculateAgeFromDob() {
+      const dobVal = document.getElementById("mDob")?.value;
+      if (!dobVal) return;
+      const dob = new Date(dobVal);
+      const today = new Date();
+      let age = today.getFullYear() - dob.getFullYear();
+      const m = today.getMonth() - dob.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+      if (age >= 0) document.getElementById("mAge").value = age;
+    }
+
+    function setHasJob(hasJob) {
+      appState.draftHasJob = hasJob;
+      document.getElementById("hasJobToggle-yes").className = hasJob
+        ? "px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-emerald-600 text-white"
+        : "px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900";
+      document.getElementById("hasJobToggle-no").className = !hasJob
+        ? "px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-slate-800 text-white"
+        : "px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900";
+      document.getElementById("jobDetailsFlowPanel")?.classList.toggle("hidden", !hasJob);
+      renderJobChips();
+    }
+
+    function renderJobChips() {
+      const locBox = document.getElementById("jobLocationChipsContainer");
+      if (locBox) {
+        locBox.innerHTML = JOB_LOCATION_PRESETS.map(loc => {
+          const active = appState.draftJobLocationPreset === loc;
+          return `<button type="button" onclick="selectJobLocationPreset('${escapeAttr(loc)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+            active ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-slate-200 hover:border-emerald-300"
+          }">${escapeHtml(loc)}</button>`;
+        }).join("");
+      }
+
+      const timeBox = document.getElementById("jobTimeChipsContainer");
+      if (timeBox) {
+        timeBox.innerHTML = JOB_TIME_PRESETS.map(t => {
+          const active = appState.draftJobTimePreset === t;
+          return `<button type="button" onclick="selectJobTimePreset('${escapeAttr(t)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+            active ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-slate-200 hover:border-emerald-300"
+          }">${escapeHtml(t)}</button>`;
+        }).join("");
+      }
+      document.getElementById("customJobTimePanel")?.classList.toggle("hidden", appState.draftJobTimePreset !== "Custom Time");
+
+      const daysBox = document.getElementById("jobWorkingDaysContainer");
+      if (daysBox) {
+        daysBox.innerHTML = WORKING_DAYS_OPTIONS.map(d => {
+          const active = appState.draftWorkingDays.includes(d);
+          return `<button type="button" onclick="toggleWorkingDay('${d}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+            active ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-slate-200"
+          }">${d}</button>`;
+        }).join("");
+      }
+    }
+
+    function selectJobLocationPreset(loc) {
+      appState.draftJobLocationPreset = loc;
+      document.getElementById("mJobLocation").value = loc;
+      renderJobChips();
+    }
+
+    function selectJobTimePreset(t) {
+      appState.draftJobTimePreset = t;
+      renderJobChips();
+    }
+
+    function toggleWorkingDay(day) {
+      const idx = appState.draftWorkingDays.indexOf(day);
+      if (idx >= 0) appState.draftWorkingDays.splice(idx, 1);
+      else appState.draftWorkingDays.push(day);
+      renderJobChips();
+    }
+
+    function selectAllWorkingDays() {
+      appState.draftWorkingDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      renderJobChips();
+    }
+
+    function setHomeAvailability(val) {
+      appState.draftHomeAvailability = val;
+      const isHome = val === "Mostly staying at home";
+      document.getElementById("homeToggle-home").className = isHome
+        ? "h-10 px-3.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-2 bg-emerald-600 text-white border-emerald-600"
+        : "h-10 px-3.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center justify-center gap-2 bg-white text-slate-700 border-slate-200 hover:border-emerald-300";
+      document.getElementById("homeToggle-elsewhere").className = !isHome
+        ? "h-10 px-3.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-2 bg-emerald-600 text-white border-emerald-600"
+        : "h-10 px-3.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center justify-center gap-2 bg-white text-slate-700 border-slate-200 hover:border-emerald-300";
+      document.getElementById("stayingElsewherePanel")?.classList.toggle("hidden", isHome);
+      renderStep3Chips();
+    }
+
+    function toggleAddComeHomeOption(show) {
+      document.getElementById("customComeHomeBox")?.classList.toggle("hidden", !show);
+    }
+
+    function confirmAddComeHomeOption() {
+      const inp = document.getElementById("customComeHomeInput");
+      const val = (inp?.value || "").trim();
+      if (!val) return;
+      if (!appState.hub.comeHomeOptions.includes(val)) appState.hub.comeHomeOptions.push(val);
+      appState.draftComeHome = val;
+      inp.value = "";
+      toggleAddComeHomeOption(false);
+      renderStep3Chips();
+    }
+
+    function selectComeHomeOption(val) {
+      appState.draftComeHome = val;
+      renderStep3Chips();
+    }
+
+    function toggleDailyFreeOption(opt) {
+      const idx = appState.draftDailyFree.indexOf(opt);
+      if (idx >= 0) appState.draftDailyFree.splice(idx, 1);
+      else appState.draftDailyFree.push(opt);
+      renderStep3Chips();
+    }
+
+    function setInCommittee(inComm) {
+      appState.draftInCommittee = inComm;
+      document.getElementById("commToggle-yes").className = inComm
+        ? "px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-emerald-600 text-white"
+        : "px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900";
+      document.getElementById("commToggle-no").className = !inComm
+        ? "px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-slate-800 text-white"
+        : "px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900";
+      document.getElementById("committeeFlowPanel")?.classList.toggle("hidden", !inComm);
+      renderStep3Chips();
+    }
+
+    function selectCommitteeLevel(lvl) {
+      appState.draftCommitteeLevel = lvl;
+      renderStep3Chips();
+    }
+
+    function selectSecretariatRole(role) {
+      appState.draftSecretariatRole = role;
+      renderStep3Chips();
+    }
+
+    function selectWingChoice(wing) {
+      appState.draftWingChoice = wing;
+      renderStep3Chips();
+    }
+
+    function renderStep3Chips() {
+      const chBox = document.getElementById("comeHomeChipsContainer");
+      if (chBox) {
+        chBox.innerHTML = (appState.hub.comeHomeOptions || []).map(opt => {
+          const active = appState.draftComeHome === opt;
+          return `<button type="button" onclick="selectComeHomeOption('${escapeAttr(opt)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+            active ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-slate-200"
+          }">${escapeHtml(opt)}</button>`;
+        }).join("");
+      }
+
+      const dfBox = document.getElementById("dailyFreeChipsContainer");
+      if (dfBox) {
+        dfBox.innerHTML = DAILY_FREE_OPTIONS.map(opt => {
+          const active = appState.draftDailyFree.includes(opt);
+          return `<button type="button" onclick="toggleDailyFreeOption('${escapeAttr(opt)}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+            active ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-slate-200"
+          }">${escapeHtml(opt)}</button>`;
+        }).join("");
+      }
+      document.getElementById("customFreeTimePanel")?.classList.toggle("hidden", !appState.draftDailyFree.includes("Custom Time"));
+
+      const clBox = document.getElementById("committeeLevelContainer");
+      if (clBox) {
+        clBox.innerHTML = COMMITTEE_LEVELS.map(lvl => {
+          const active = appState.draftCommitteeLevel === lvl;
+          return `<button type="button" onclick="selectCommitteeLevel('${escapeAttr(lvl)}')" class="h-9 px-3 rounded-xl text-xs font-semibold border cursor-pointer ${
+            active ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-slate-200"
+          }">${escapeHtml(lvl)}</button>`;
+        }).join("");
+      }
+
+      const isExec = appState.draftCommitteeLevel.includes("Executive");
+      const isSec = appState.draftCommitteeLevel.includes("Secretariat");
+      document.getElementById("executivePostWrap")?.classList.toggle("hidden", !isExec);
+      document.getElementById("secretariatRoleWrap")?.classList.toggle("hidden", !isSec);
+
+      const srBox = document.getElementById("secretariatRoleContainer");
+      if (srBox) {
+        srBox.innerHTML = SECRETARIAT_ROLES.map(r => {
+          const active = appState.draftSecretariatRole === r;
+          return `<button type="button" onclick="selectSecretariatRole('${escapeAttr(r)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+            active ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-slate-200"
+          }">${escapeHtml(r)}</button>`;
+        }).join("");
+      }
+
+      const showWing = isSec && appState.draftSecretariatRole === "Wing Secretary";
+      document.getElementById("wingChoiceWrap")?.classList.toggle("hidden", !showWing);
+
+      const wcBox = document.getElementById("wingChoiceContainer");
+      if (wcBox) {
+        wcBox.innerHTML = WING_OPTIONS.map(w => {
+          const active = appState.draftWingChoice === w;
+          return `<button type="button" onclick="selectWingChoice('${escapeAttr(w)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+            active ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-slate-200"
+          }">${escapeHtml(w)}</button>`;
+        }).join("");
+      }
+    }
+
+    function openMemberModal(id = "") {
+      const m = id ? (appState.hub.members || []).find(x => x.id === id) : null;
+      document.getElementById("memberForm")?.reset();
+      document.getElementById("mEditId").value = m ? m.id : "";
+      document.getElementById("memberModalTitle").textContent = m ? "Edit Member Profile" : "Add Member Profile";
+      document.getElementById("mName").value = m?.name || "";
+      document.getElementById("mNickname").value = m?.nickname || "";
+      document.getElementById("mUnit").value = m?.unit || "";
+      document.getElementById("mInstagram").value = m?.instagram || "";
+      document.getElementById("mWhatsapp").value = m?.whatsapp || m?.phone || "";
+      document.getElementById("mPhone").value = m?.phone || "";
+      document.getElementById("mEmail").value = m?.email || "";
+      document.getElementById("mDob").value = m?.dob || "";
+      document.getElementById("mAge").value = m?.age || "";
+      document.getElementById("mEducationType").value = m?.educationType || "";
+      document.getElementById("mCourse").value = m?.course || "";
+      document.getElementById("mInstitution").value = m?.institution || "";
+      document.getElementById("mPhotoUrl").value = m?.photoUrl || "";
+
+      const preview = document.getElementById("modalPhotoImg");
+      if (m?.photoUrl) {
+        preview.src = m.photoUrl;
+        preview.classList.remove("hidden");
+        document.getElementById("modalPhotoPlaceholder")?.classList.add("hidden");
+        document.getElementById("modalDownloadPhotoBtn")?.classList.remove("hidden");
+        document.getElementById("modalPhotoStatus").textContent = "Photo attached";
+      } else {
+        preview?.classList.add("hidden");
+        document.getElementById("modalPhotoPlaceholder")?.classList.remove("hidden");
+        document.getElementById("modalDownloadPhotoBtn")?.classList.add("hidden");
+        document.getElementById("modalPhotoStatus").textContent = "No photo uploaded yet";
+      }
+
+      appState.draftJobLocationPreset = m?.jobLocation || "";
+      appState.draftJobTimePreset = m?.jobTime || "";
+      appState.draftWorkingDays = Array.isArray(m?.workingDays) ? [...m.workingDays] : [];
+      setHasJob(Boolean(m?.hasJob));
+      document.getElementById("mJob").value = m?.job || "";
+      document.getElementById("mJobLocation").value = m?.jobLocation || "";
+
+      appState.draftComeHome = m?.comeHome || "";
+      appState.draftDailyFree = Array.isArray(m?.dailyFree) ? [...m.dailyFree] : [];
+      setHomeAvailability(m?.homeAvailability || "Mostly staying at home");
+      document.getElementById("mStayingPlace").value = m?.stayingPlace || "";
+
+      appState.draftCommitteeLevel = m?.committeeLevel || "";
+      appState.draftSecretariatRole = m?.secretariatRole || "";
+      appState.draftWingChoice = m?.wingChoice || "";
+      setInCommittee(Boolean(m?.inCommittee));
+      document.getElementById("mExecutivePost").value = m?.executivePost || "";
+
+      goToMemberStep(1);
+      document.getElementById("memberModal")?.classList.remove("hidden");
+    }
+
+    function closeMemberModal() {
+      document.getElementById("memberModal")?.classList.add("hidden");
+    }
+
+    function handleMemberPhotoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, 500 / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+          document.getElementById("mPhotoUrl").value = dataUrl;
+          const preview = document.getElementById("modalPhotoImg");
+          preview.src = dataUrl;
+          preview.classList.remove("hidden");
+          document.getElementById("modalPhotoPlaceholder")?.classList.add("hidden");
+          document.getElementById("modalDownloadPhotoBtn")?.classList.remove("hidden");
+          document.getElementById("modalPhotoStatus").textContent = "Photo ready";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function downloadCurrentModalPhoto() {
+      const url = document.getElementById("mPhotoUrl")?.value;
+      if (!url) return;
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(document.getElementById("mName")?.value || "member").trim()}.jpg`;
+      a.click();
+    }
+
+    function saveMemberSubmit(event) {
+      event.preventDefault();
+      const editId = document.getElementById("mEditId").value;
+      const unit = document.getElementById("mUnit").value.trim();
+      if (unit && !appState.hub.units.includes(unit)) appState.hub.units.push(unit);
+
+      const hasJob = appState.draftHasJob;
+      const memberObj = {
+        id: editId || `mem_${Date.now()}`,
+        name: document.getElementById("mName").value.trim(),
+        nickname: document.getElementById("mNickname").value.trim(),
+        unit,
+        instagram: document.getElementById("mInstagram").value.trim(),
+        whatsapp: document.getElementById("mWhatsapp").value.trim(),
+        phone: document.getElementById("mPhone").value.trim() || document.getElementById("mWhatsapp").value.trim(),
+        email: document.getElementById("mEmail").value.trim(),
+        dob: document.getElementById("mDob").value,
+        age: document.getElementById("mAge").value,
+        photoUrl: document.getElementById("mPhotoUrl").value,
+        educationType: document.getElementById("mEducationType").value.trim(),
+        course: document.getElementById("mCourse").value.trim(),
+        institution: document.getElementById("mInstitution").value.trim(),
+        hasJob,
+        job: hasJob ? (document.getElementById("mJob").value.trim() || "Employed") : "No Job",
+        jobLocation: hasJob ? document.getElementById("mJobLocation").value.trim() : "",
+        jobTime: hasJob ? appState.draftJobTimePreset : "",
+        workingDays: hasJob ? [...appState.draftWorkingDays] : [],
+        homeAvailability: appState.draftHomeAvailability,
+        stayingPlace: document.getElementById("mStayingPlace").value.trim(),
+        comeHome: appState.draftComeHome,
+        dailyFree: [...appState.draftDailyFree],
+        inCommittee: appState.draftInCommittee,
+        committeeLevel: appState.draftInCommittee ? appState.draftCommitteeLevel : "",
+        executivePost: appState.draftInCommittee ? document.getElementById("mExecutivePost").value.trim() : "",
+        secretariatRole: appState.draftInCommittee ? appState.draftSecretariatRole : "",
+        wingChoice: appState.draftInCommittee ? appState.draftWingChoice : ""
+      };
+
+      if (editId) {
+        const idx = appState.hub.members.findIndex(m => m.id === editId);
+        if (idx >= 0) appState.hub.members[idx] = { ...appState.hub.members[idx], ...memberObj };
+      } else {
+        appState.hub.members.unshift(memberObj);
+      }
+
+      closeMemberModal();
+      syncHubToCloudAndLocal(true);
+      renderAllViews();
+    }
+
+    function deleteMemberById(id) {
+      appState.hub.members = (appState.hub.members || []).filter(m => m.id !== id);
+      syncHubToCloudAndLocal(true);
+      renderAllViews();
+    }
+
+    /* ---------------- WINGS, COMMITTEE & UNITS ---------------- */
+    function setCommitteeSubView(sub) {
+      appState.committeeSubView = sub;
+      document.getElementById("subview-wings")?.classList.toggle("hidden", sub !== "wings");
+      document.getElementById("subview-committee")?.classList.toggle("hidden", sub !== "committee");
+      document.getElementById("toggleSubBtn-wings").className = sub === "wings"
+        ? "px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition-all cursor-pointer"
+        : "px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer";
+      document.getElementById("toggleSubBtn-committee").className = sub === "committee"
+        ? "px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition-all cursor-pointer"
+        : "px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer";
+    }
+
+    function addNewWing(e) {
+      e.preventDefault();
+      const val = document.getElementById("newWingInput").value.trim();
+      if (val && !appState.hub.wings.includes(val)) {
+        appState.hub.wings.push(val);
+        document.getElementById("newWingInput").value = "";
+        syncHubToCloudAndLocal(true);
+        renderAllViews();
+      }
+    }
+
+    function renderWingsManager() {
+      const box = document.getElementById("wingsManagerList");
+      if (!box) return;
+      const filter = document.getElementById("wingsTabFilter")?.value || "ALL";
+      let list = appState.hub.wings || [];
+      if (filter !== "ALL") list = list.filter(w => w === filter);
+      box.innerHTML = list.map(w => `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-900">${escapeHtml(w)}</span>
+          <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">Active Wing</span>
+        </div>
+      `).join("");
+    }
+
+    function setCommitteeScope(scope) {
+      appState.committeeScope = scope;
+      document.querySelectorAll(".cscope-btn").forEach(b => {
+        const active = b.dataset.cscope === scope;
+        b.className = active
+          ? "cscope-btn h-8 px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white cursor-pointer"
+          : "cscope-btn h-8 px-3 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer";
+      });
+      renderCommitteeAndWings();
+    }
+
+    function toggleAddCommitteePanel(force) {
+      const panel = document.getElementById("addCommitteeRolePanel");
+      if (!panel) return;
+      const show = typeof force === "boolean" ? force : panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !show);
+    }
+
+    function toggleCommitteeTargetFields() {
+      const t = document.getElementById("commTypeSelect")?.value;
+      document.getElementById("commUnitTargetWrap")?.classList.toggle("hidden", t !== "UNIT");
+      document.getElementById("commWingTargetWrap")?.classList.toggle("hidden", t !== "WING");
+    }
+
+    function addCustomCommitteeRole() {
+      const t = document.getElementById("commTypeSelect")?.value || "SECTOR";
+      const unit = document.getElementById("commUnitSelect")?.value || "";
+      const wing = document.getElementById("commWingSelect")?.value || "";
+      const role = document.getElementById("commRoleQuickSelect")?.value || "Executive Member";
+      const key = t === "UNIT" ? `UNIT:${unit}` : t === "WING" ? `WING:${wing}` : "SECTOR";
+      if (!appState.hub.committeeAssignments[key]) appState.hub.committeeAssignments[key] = {};
+      if (!appState.hub.committeeAssignments[key][role]) appState.hub.committeeAssignments[key][role] = "";
+      syncHubToCloudAndLocal(true);
+      renderCommitteeAndWings();
+    }
+
+    function assignCommitteeMember(key, role, memberId) {
+      if (!appState.hub.committeeAssignments[key]) appState.hub.committeeAssignments[key] = {};
+      appState.hub.committeeAssignments[key][role] = memberId;
+      syncHubToCloudAndLocal(true);
+      renderCommitteeAndWings();
+    }
+
+    function renderCommitteeAndWings() {
+      const box = document.getElementById("committeeWingsContainer");
+      if (!box) return;
+      const members = appState.hub.members || [];
+      const entries = Object.entries(appState.hub.committeeAssignments || {}).filter(([k]) => {
+        if (appState.committeeScope === "ALL") return true;
+        return k.startsWith(appState.committeeScope);
+      });
+
+      if (!entries.length) {
+        box.innerHTML = `<div class="col-span-full p-8 text-center text-xs text-slate-500">Click <strong>Add Committee</strong> above to set up Sector, Unit, or Wing office bearers.</div>`;
+        return;
+      }
+
+      box.innerHTML = entries.map(([key, roles]) => `
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <h4 class="text-xs font-extrabold text-emerald-800 uppercase">${escapeHtml(key.replace(":", " • "))}</h4>
+          ${Object.entries(roles || {}).map(([r, assignedId]) => `
+            <div class="flex items-center justify-between gap-2 text-xs py-1 border-b border-slate-200/60">
+              <span class="font-semibold text-slate-600">${escapeHtml(r)}</span>
+              <select onchange="assignCommitteeMember('${escapeAttr(key)}', '${escapeAttr(r)}', this.value)" class="h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold">
+                <option value="">-- Select Member --</option>
+                ${members.map(m => `<option value="${escapeAttr(m.id)}" ${m.id === assignedId ? "selected" : ""}>${escapeHtml(m.name)} (${escapeHtml(m.unit || "")})</option>`).join("")}
+              </select>
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+    }
+
+    function addNewUnit(e) {
+      e.preventDefault();
+      const val = document.getElementById("newUnitInput").value.trim();
+      if (val && !appState.hub.units.includes(val)) {
+        appState.hub.units.push(val);
+        document.getElementById("newUnitInput").value = "";
+        syncHubToCloudAndLocal(true);
+        renderAllViews();
+      }
+    }
+
+    function deleteUnit(unit) {
+      appState.hub.units = (appState.hub.units || []).filter(u => u !== unit);
+      syncHubToCloudAndLocal(true);
+      renderAllViews();
+    }
+
+    function renderUnitsManager() {
+      const box = document.getElementById("unitsManagerContainer");
+      if (!box) return;
+      const units = appState.hub.units || [];
+      if (!units.length) {
+        box.innerHTML = `<div class="p-8 text-center text-xs text-slate-500">No units added yet. Add a unit above or import an Excel sheet.</div>`;
+        return;
+      }
+      box.innerHTML = units.map(u => {
+        const count = (appState.hub.members || []).filter(m => m.unit === u).length;
+        return `
+          <div class="px-4 py-3 flex items-center justify-between bg-white">
+            <div>
+              <span class="text-xs font-bold text-slate-900">${escapeHtml(u)}</span>
+              <span class="ml-2 text-xs font-semibold text-emerald-700">${count} Members</span>
+            </div>
+            <button type="button" onclick="deleteUnit('${escapeAttr(u)}')" class="text-xs font-semibold text-rose-600 cursor-pointer">Delete</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* ---------------- OUTREACH & RAPID SEND QUEUE ---------------- */
+    function setOutreachChannel(ch) {
+      appState.outreachChannel = ch;
+      document.getElementById("outreachChannelBtn-whatsapp").className = ch === "whatsapp"
+        ? "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer bg-emerald-600 text-white"
+        : "px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900";
+      document.getElementById("outreachChannelBtn-instagram").className = ch === "instagram"
+        ? "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer bg-pink-600 text-white"
+        : "px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900";
+      document.getElementById("outreachChannelHint").textContent = ch === "whatsapp"
+        ? "Opens WhatsApp with personalized text"
+        : "Copies text & opens member's Instagram profile";
+      updateRapidQueueUI();
+    }
+
+    function insertVariable(token) {
+      const ta = document.getElementById("outreachMessageInput");
+      if (!ta) return;
+      ta.value += token;
+      updateOutreachPreview();
+    }
+
+    function formatOutreachText(member) {
+      const tpl = document.getElementById("outreachMessageInput")?.value || "";
+      return tpl
+        .replace(/\{name\}/gi, member?.name || "Member")
+        .replace(/\{nickname\}/gi, member?.nickname || member?.name || "Brother")
+        .replace(/\{unit\}/gi, member?.unit || "Gudalur Sector")
+        .replace(/\{role\}/gi, member?.secretariatRole || member?.executivePost || "Member");
+    }
+
+    function updateOutreachPreview() {
+      const selected = (appState.hub.members || []).filter(m => appState.outreachSelectedIds.includes(m.id));
+      const sample = selected[0] || (appState.hub.members || [])[0] || { name: "Salman", nickname: "Salman", unit: "Gudalur Town" };
+      const prev = document.getElementById("outreachPreviewText");
+      if (prev) prev.textContent = formatOutreachText(sample);
+    }
+
+    function copySampleMessage() {
+      const txt = document.getElementById("outreachPreviewText")?.textContent || "";
+      navigator.clipboard?.writeText(txt);
+      showToast("Message copied");
+    }
+
+    function getFilteredOutreachMembers() {
+      const uf = document.getElementById("outreachUnitFilter")?.value || "ALL";
+      let list = appState.hub.members || [];
+      if (uf !== "ALL") list = list.filter(m => m.unit === uf);
+      return list;
+    }
+
+    function renderOutreachRecipients() {
+      const listEl = document.getElementById("outreachRecipientsList");
+      const list = getFilteredOutreachMembers();
+      document.getElementById("outreachRecipientCount").textContent = list.length;
+      document.getElementById("outreachSelectedBadge").textContent = `${appState.outreachSelectedIds.length} Selected`;
+
+      if (listEl) {
+        listEl.innerHTML = list.map(m => {
+          const checked = appState.outreachSelectedIds.includes(m.id);
+          return `
+            <label class="px-5 py-3 flex items-center justify-between hover:bg-slate-50 cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleOutreachId('${escapeAttr(m.id)}')" class="w-4 h-4 rounded text-emerald-600" />
+                <div>
+                  <p class="text-xs font-bold text-slate-900">${escapeHtml(m.name)}</p>
+                  <p class="text-[11px] text-slate-500">${escapeHtml(m.unit || "")} • ${escapeHtml(m.whatsapp || m.phone || m.instagram || "")}</p>
+                </div>
+              </div>
+            </label>
+          `;
+        }).join("");
+      }
+      updateRapidQueueUI();
+      updateOutreachPreview();
+    }
+
+    function toggleOutreachId(id) {
+      const i = appState.outreachSelectedIds.indexOf(id);
+      if (i >= 0) appState.outreachSelectedIds.splice(i, 1);
+      else appState.outreachSelectedIds.push(id);
+      renderOutreachRecipients();
+    }
+
+    function selectAllFilteredOutreach() {
+      appState.outreachSelectedIds = getFilteredOutreachMembers().map(m => m.id);
+      renderOutreachRecipients();
+    }
+
+    function clearOutreachSelection() {
+      appState.outreachSelectedIds = [];
+      appState.outreachSentIds = [];
+      renderOutreachRecipients();
+    }
+
+    function skipRapidQueueCurrent() {
+      const selected = (appState.hub.members || []).filter(m => appState.outreachSelectedIds.includes(m.id));
+      const pending = selected.filter(m => !appState.outreachSentIds.includes(m.id));
+      if (pending.length) {
+        appState.outreachSentIds.push(pending[0].id);
+        updateRapidQueueUI();
+      }
+    }
+
+    function resetRapidQueueProgress() {
+      appState.outreachSentIds = [];
+      updateRapidQueueUI();
+    }
+
+    function updateRapidQueueUI() {
+      const selected = (appState.hub.members || []).filter(m => appState.outreachSelectedIds.includes(m.id));
+      const pending = selected.filter(m => !appState.outreachSentIds.includes(m.id));
+      const sentCount = selected.length - pending.length;
+      document.getElementById("rapidQueueCounter").textContent = `${sentCount} / ${selected.length}`;
+      const bar = document.getElementById("rapidQueueProgressBar");
+      if (bar) bar.style.width = selected.length ? `${(sentCount / selected.length) * 100}%` : "0%";
+
+      const btn = document.getElementById("rapidSendNextBtn");
+      const box = document.getElementById("rapidQueueCurrentBox");
+      if (!pending.length) {
+        btn.disabled = true;
+        box.innerHTML = selected.length
+          ? `<p class="text-xs font-bold text-emerald-700">✓ All selected recipients completed!</p>`
+          : `<p class="text-xs text-slate-500">Tick members on the right to build your custom list, then click <strong>Send &amp; Next</strong>.</p>`;
+      } else {
+        btn.disabled = false;
+        box.innerHTML = `<p class="text-xs text-slate-800"><strong>Next Up:</strong> ${escapeHtml(pending[0].name)} <span class="text-slate-400">(${escapeHtml(pending[0].unit || "")})</span></p>`;
+      }
+    }
+
+    function sendRapidQueueCurrentAndNext() {
+      const selected = (appState.hub.members || []).filter(m => appState.outreachSelectedIds.includes(m.id));
+      const pending = selected.filter(m => !appState.outreachSentIds.includes(m.id));
+      if (!pending.length) return;
+      const target = pending[0];
+      appState.outreachSentIds.push(target.id);
+      const text = formatOutreachText(target);
+
+      if (appState.outreachChannel === "instagram") {
+        navigator.clipboard?.writeText(text);
+        const ig = (target.instagram || "").replace(/^@/, "").trim();
+        if (ig) window.open(`https://instagram.com/${encodeURIComponent(ig)}`, "_blank", "noopener");
+        showToast("Message copied for Instagram");
+      } else {
+        const digits = (target.whatsapp || target.phone || "").replace(/\D/g, "");
+        const waDigits = digits.length === 10 ? `91${digits}` : digits;
+        if (waDigits) window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+      }
+      updateRapidQueueUI();
+    }
+
+    /* ---------------- SCHEDULES & ALERTS ---------------- */
+    function toggleScheduleFrequencyFields() {
+      const freq = document.getElementById("schFrequency")?.value;
+      document.getElementById("schRecurringMonthBox")?.classList.toggle("hidden", freq !== "MONTHLY" && freq !== "EVERY_N_MONTHS");
+      document.getElementById("schMonthIntervalWrap")?.classList.toggle("hidden", freq !== "EVERY_N_MONTHS");
+      document.getElementById("schDayOfMonthWrap").className = freq === "EVERY_N_MONTHS" ? "col-span-1" : "col-span-2";
+      document.getElementById("schWeeklyBox")?.classList.toggle("hidden", freq !== "WEEKLY");
+      document.getElementById("schDateWrap")?.classList.toggle("hidden", freq !== "ONCE");
+    }
+
+    function toggleScheduleCustomPeoplePicker() {
+      const val = document.getElementById("schTarget")?.value;
+      document.getElementById("schCustomPeopleBox")?.classList.toggle("hidden", val !== "CUSTOM_PEOPLE");
+      renderScheduleCustomPeopleList();
+    }
+
+    function renderScheduleCustomPeopleList() {
+      const box = document.getElementById("schCustomPeopleList");
+      if (!box) return;
+      const q = (document.getElementById("schCustomPeopleSearch")?.value || "").toLowerCase();
+      const list = (appState.hub.members || []).filter(m => !q || (m.name || "").toLowerCase().includes(q));
+      document.getElementById("schCustomSelectedCount").textContent = appState.schSelectedPeopleIds.length;
+      box.innerHTML = list.map(m => {
+        const checked = appState.schSelectedPeopleIds.includes(m.id);
+        return `
+          <label class="px-2.5 py-1.5 flex items-center gap-2 text-xs cursor-pointer hover:bg-slate-50">
+            <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleSchPerson('${escapeAttr(m.id)}')" class="rounded text-emerald-600" />
+            <span>${escapeHtml(m.name)} (${escapeHtml(m.unit || "")})</span>
+          </label>
+        `;
+      }).join("");
+    }
+
+    function toggleSchPerson(id) {
+      const idx = appState.schSelectedPeopleIds.indexOf(id);
+      if (idx >= 0) appState.schSelectedPeopleIds.splice(idx, 1);
+      else appState.schSelectedPeopleIds.push(id);
+      renderScheduleCustomPeopleList();
+    }
+
+    function insertScheduleVar(tok) {
+      const ta = document.getElementById("schNotes");
+      if (ta) ta.value += tok;
+    }
+
+    function saveScheduleSubmit(e) {
+      e.preventDefault();
+      appState.hub.schedules.unshift({
+        id: `sch_${Date.now()}`,
+        title: document.getElementById("schTitle").value.trim(),
+        frequency: document.getElementById("schFrequency").value,
+        monthInterval: document.getElementById("schMonthInterval").value,
+        dayOfMonth: document.getElementById("schDayOfMonth").value,
+        weekday: document.getElementById("schWeekday").value,
+        date: document.getElementById("schDate").value,
+        time: document.getElementById("schTime").value,
+        target: document.getElementById("schTarget").value,
+        customPeopleIds: [...appState.schSelectedPeopleIds],
+        notes: document.getElementById("schNotes").value.trim()
+      });
+      e.target.reset();
+      appState.schSelectedPeopleIds = [];
+      syncHubToCloudAndLocal(true);
+      renderSchedulesList();
+    }
+
+    function renderSchedulesList() {
+      const box = document.getElementById("schedulesListContainer");
+      const badge = document.getElementById("navSchedulesBadge");
+      const list = appState.hub.schedules || [];
+      const today = new Date();
+      const todayStr = today.toISOString().split("T")[0];
+      const dueList = list.filter(s =>
+        (s.frequency === "ONCE" && s.date === todayStr) ||
+        ((s.frequency === "MONTHLY" || s.frequency === "EVERY_N_MONTHS") && Number(s.dayOfMonth) === today.getDate()) ||
+        (s.frequency === "WEEKLY" && Number(s.weekday) === today.getDay())
+      );
+
+      if (badge) {
+        badge.textContent = dueList.length;
+        badge.classList.toggle("hidden", dueList.length === 0);
+      }
+
+      const banner = document.getElementById("dueAlertsBanner");
+      if (banner) {
+        if (dueList.length) {
+          banner.classList.remove("hidden");
+          document.getElementById("dueAlertsBannerTitle").textContent = dueList[0].title;
+          document.getElementById("dueAlertsBannerSub").textContent = dueList[0].notes;
+          document.getElementById("dueAlertsActionBtn").onclick = () => {
+            document.getElementById("outreachMessageInput").value = dueList[0].notes;
+            switchView("outreach");
+          };
+        } else {
+          banner.classList.add("hidden");
+        }
+      }
+
+      if (!box) return;
+      box.innerHTML = list.length ? list.map(s => `
+        <div class="p-4 sm:p-5 flex items-center justify-between gap-3">
+          <div>
+            <h4 class="text-xs font-bold text-slate-900">${escapeHtml(s.title)}</h4>
+            <p class="text-[11px] text-emerald-700 font-semibold">${escapeHtml(s.frequency)} • ${escapeHtml(s.date || "Day " + s.dayOfMonth)}</p>
+            <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(s.notes || "")}</p>
+          </div>
+          <button type="button" onclick="deleteScheduleById('${escapeAttr(s.id)}')" class="text-xs font-semibold text-rose-600 cursor-pointer">Delete</button>
+        </div>
+      `).join("") : `<div class="p-8 text-center text-xs text-slate-500">No active alert rules.</div>`;
+    }
+
+    function deleteScheduleById(id) {
+      appState.hub.schedules = (appState.hub.schedules || []).filter(s => s.id !== id);
+      syncHubToCloudAndLocal(true);
+      renderSchedulesList();
+    }
+
+    /* ---------------- LEADER ACCESS & SYNC ---------------- */
+    function togglePortalUnitField() {
+      const role = document.getElementById("paRole")?.value;
+      document.getElementById("paUnitWrapper")?.classList.toggle("hidden", role !== "unit");
+      document.getElementById("paWingWrapper")?.classList.toggle("hidden", role !== "wing");
+    }
+
+    function resetAccessForm() {
+      document.getElementById("portalAccessForm")?.reset();
+      document.getElementById("paEditId").value = "";
+      document.getElementById("accessFormTitle").textContent = "Create Leader Account";
+      document.getElementById("cancelEditAccessBtn")?.classList.add("hidden");
+      togglePortalUnitField();
+    }
+
+    function savePortalAccessSubmit(event) {
+      event.preventDefault();
+      const editId = document.getElementById("paEditId").value;
+      const role = document.getElementById("paRole").value;
+      const account = {
+        id: editId || `ldr_${Date.now()}`,
+        name: document.getElementById("paName").value.trim(),
+        userId: document.getElementById("paUserId").value.trim(),
+        password: document.getElementById("paPassword").value.trim(),
+        role,
+        unit: role === "unit" ? document.getElementById("paUnit").value : "",
+        wing: role === "wing" ? document.getElementById("paWing").value : "",
+        active: document.getElementById("paActive").checked,
+        permissions: {
+          projects: document.getElementById("permProjects").checked,
+          viewMembers: document.getElementById("permViewMembers").checked,
+          addMembers: document.getElementById("permAddMembers").checked,
+          editMembers: document.getElementById("permEditMembers").checked,
+          deleteMembers: document.getElementById("permDeleteMembers").checked,
+          downloadPdf: document.getElementById("permDownloadPdf").checked,
+          committee: document.getElementById("permCommittee").checked,
+          outreach: document.getElementById("permOutreach").checked,
+          schedules: document.getElementById("permSchedules").checked
+        }
+      };
+
+      if (!Array.isArray(appState.hub.portalUsers)) appState.hub.portalUsers = [];
+      if (editId) {
+        const idx = appState.hub.portalUsers.findIndex(u => u.id === editId);
+        if (idx >= 0) appState.hub.portalUsers[idx] = account;
+      } else {
+        appState.hub.portalUsers.unshift(account);
+      }
+
+      resetAccessForm();
+      syncHubToCloudAndLocal(true);
+      renderPortalUsersList();
+    }
+
+    function editPortalUser(id) {
+      const u = (appState.hub.portalUsers || []).find(x => x.id === id);
+      if (!u) return;
+      document.getElementById("paEditId").value = u.id;
+      document.getElementById("accessFormTitle").textContent = "Edit Leader Account";
+      document.getElementById("cancelEditAccessBtn")?.classList.remove("hidden");
+      document.getElementById("paName").value = u.name || "";
+      document.getElementById("paUserId").value = u.userId || "";
+      document.getElementById("paPassword").value = u.password || "";
+      document.getElementById("paRole").value = u.role || "unit";
+      togglePortalUnitField();
+      document.getElementById("paUnit").value = u.unit || "";
+      document.getElementById("paWing").value = u.wing || "";
+      document.getElementById("paActive").checked = u.active !== false;
+
+      const p = u.permissions || {};
+      document.getElementById("permProjects").checked = p.projects !== false;
+      document.getElementById("permViewMembers").checked = p.viewMembers !== false;
+      document.getElementById("permAddMembers").checked = p.addMembers !== false;
+      document.getElementById("permEditMembers").checked = p.editMembers !== false;
+      document.getElementById("permDeleteMembers").checked = Boolean(p.deleteMembers);
+      document.getElementById("permDownloadPdf").checked = p.downloadPdf !== false;
+      document.getElementById("permCommittee").checked = p.committee !== false;
+      document.getElementById("permOutreach").checked = p.outreach !== false;
+      document.getElementById("permSchedules").checked = Boolean(p.schedules);
+    }
+
+    function deletePortalUser(id) {
+      appState.hub.portalUsers = (appState.hub.portalUsers || []).filter(u => u.id !== id);
+      syncHubToCloudAndLocal(true);
+      renderPortalUsersList();
+    }
+
+    function renderPortalUsersList() {
+      const box = document.getElementById("portalUsersListContainer");
+      if (!box) return;
+      const list = appState.hub.portalUsers || [];
+      if (!list.length) {
+        box.innerHTML = `<div class="p-8 text-center text-xs font-semibold text-slate-500">No leader accounts configured yet.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(u => {
+        const scopeText = u.role === "unit"
+          ? `Unit: ${u.unit || "Unassigned"}`
+          : u.role === "wing"
+            ? `Wing: ${u.wing || "Sector Wing"}`
+            : "Sector Executive (All Units)";
+        return `
+          <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h4 class="text-sm font-bold text-slate-900">${escapeHtml(u.name)}</h4>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">${escapeHtml(scopeText)}</span>
+                ${u.active === false ? `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-bold">Disabled</span>` : ""}
+              </div>
+              <p class="text-xs text-slate-600">User ID: <strong class="font-mono text-slate-900">${escapeHtml(u.userId)}</strong> • Password: <strong class="font-mono text-slate-900">${escapeHtml(u.password)}</strong></p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="editPortalUser('${escapeAttr(u.id)}')" class="h-8 px-3 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Edit</button>
+              <button type="button" onclick="deletePortalUser('${escapeAttr(u.id)}')" class="h-8 px-3 rounded-lg bg-white border border-rose-200 text-rose-600 text-xs font-semibold cursor-pointer">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      loadLocalHubState();
+      initFirebaseMaster();
+
+      if (auth) {
+        try {
+          const redir = await auth.getRedirectResult();
+          if (redir && redir.user && (redir.user.email || "").toLowerCase() !== SUPER_ADMIN_EMAIL.toLowerCase()) {
+            await auth.signOut();
+            showAuthError("Only Super Admin email is authorized.");
+          }
+        } catch (err) {
+          if (err?.code || err?.message) showAuthError(err?.code || err?.message);
+        }
+
+        auth.onAuthStateChanged(user => {
+          if (user && (user.email || "").toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
+            appState.currentUser = user;
+            setActiveScreen("dashboard");
+            document.getElementById("loggedInEmailDisplay").textContent = user.email;
+            document.getElementById("sessionRoleTitle").textContent = "Super Admin";
+            const mobileLbl = document.getElementById("mobileModeLabel");
+            if (mobileLbl) mobileLbl.textContent = "Super Admin";
+            renderAllViews();
+            switchView(appState.activeView || "projects");
+            window.scrollTo(0, 0);
+          } else {
+            appState.currentUser = null;
+            setActiveScreen("signin");
+          }
+          if (window.lucide) lucide.createIcons();
+        });
+      } else {
+        setActiveScreen("signin");
+      }
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
