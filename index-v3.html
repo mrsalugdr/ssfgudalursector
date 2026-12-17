@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSF Gudalur Sector • Unit and Sector Leader Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, a, input, select, textarea, label { touch-action: manipulation; }
+    .drawer-enter { animation: slideInRight 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0.7; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .fade-in { animation: fadeIn 0.16s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @media print { .no-print { display: none !important; } body { background: #fff !important; } }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900 overflow-x-hidden">
+
+  <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+  <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 max-w-sm w-auto pointer-events-none"></div>
+  <div id="drawerRoot" class="hidden fixed inset-0 z-40"></div>
+  <div id="modalRoot"></div>
+
+  <!-- STANDALONE MEMBER SELF-UPDATE VIEW (#member=<id>) -->
+  <div id="standaloneRoot" class="hidden min-h-screen"></div>
+
+  <!-- 1. SUPER ADMIN SIGN-IN GATE -->
+  <div id="authGateView" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-slate-50 to-emerald-50/40">
+    <div class="w-full max-w-md bg-white border border-slate-200/90 rounded-2xl shadow-lg overflow-hidden">
+      <div class="h-1.5 w-full bg-gradient-to-r from-emerald-500 to-emerald-700"></div>
+      <div class="p-7 sm:p-9">
+        <div class="flex flex-col items-center text-center mb-7">
+          <div class="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 p-1.5 flex items-center justify-center shadow-xs mb-3.5 overflow-hidden">
+            <img src="https://www.google.com/s2/favicons?domain=ssfkerala.org&sz=128" alt="SSF" class="w-full h-full object-contain rounded-lg" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+            <div class="hidden w-full h-full rounded-xl bg-emerald-600 text-white font-extrabold text-sm items-center justify-center">SSF</div>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">SSF Gudalur Sector</h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Unit and Sector Leader Portal</p>
+        </div>
+
+        <form id="emailLoginForm" onsubmit="handleEmailLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">User ID or Email</label>
+            <input type="text" id="loginEmail" required placeholder="Enter Leader User ID or Admin Email" class="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+            <div class="relative">
+              <input type="password" id="loginPassword" required placeholder="Enter password" class="w-full h-11 pl-3.5 pr-11 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-600" />
+              <button type="button" onclick="togglePasswordVisibility('loginPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-xs transition cursor-pointer">Sign In</button>
+        </form>
+
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. SUPER ADMIN DASHBOARD -->
+  <div id="adminAppView" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <header class="no-print lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 h-16 flex items-center justify-between shadow-2xs">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center">SSF</div>
+        <div>
+          <span class="font-extrabold text-sm text-slate-900 block leading-tight">SSF Gudalur Sector</span>
+          <span class="text-[11px] text-emerald-700 font-semibold block">Leader Portal</span>
+        </div>
+      </div>
+      <button type="button" onclick="toggleMobileSidebar()" class="p-2 rounded-xl border border-slate-200 text-slate-700"><i data-lucide="menu" class="w-5 h-5"></i></button>
+    </header>
+
+    <div id="mobileSidebarBackdrop" onclick="toggleMobileSidebar(false)" class="no-print hidden fixed inset-0 z-30 bg-slate-900/40 lg:hidden pointer-events-none"></div>
+
+    <aside id="adminSidebar" class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-68 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0 pointer-events-none lg:pointer-events-auto">
+      <div class="p-5 overflow-y-auto">
+        <div class="flex items-center justify-between pb-5 mb-5 border-b border-slate-100">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center">SSF</div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 leading-tight">SSF Gudalur Sector</h2>
+              <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 mt-0.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Leader Portal</span>
+            </div>
+          </div>
+          <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+
+        <nav class="space-y-1">
+          <button type="button" onclick="switchView('projects')" data-nav="projects" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-800 cursor-pointer"><i data-lucide="folder-kanban" class="w-4 h-4 text-emerald-600"></i><span>Projects</span></button>
+          <button type="button" onclick="switchView('members')" data-nav="members" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"><i data-lucide="users" class="w-4 h-4"></i><span>Members Workspace</span></button>
+          <button type="button" onclick="switchView('committee')" data-nav="committee" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"><i data-lucide="layers" class="w-4 h-4"></i><span>Committee &amp; Wings</span></button>
+          <button type="button" onclick="switchView('units')" data-nav="units" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"><i data-lucide="map-pin" class="w-4 h-4"></i><span>Units</span></button>
+          <button type="button" onclick="switchView('outreach')" data-nav="outreach" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"><i data-lucide="send" class="w-4 h-4"></i><span>Message Hub</span></button>
+          <button type="button" onclick="switchView('schedules')" data-nav="schedules" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer">
+            <span class="flex items-center gap-2.5"><i data-lucide="calendar-clock" class="w-4 h-4"></i><span>Schedules &amp; Alerts</span></span>
+            <span id="navSchedulesBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0</span>
+          </button>
+          <button type="button" onclick="switchView('access')" data-nav="access" class="nav-item w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"><i data-lucide="key-round" class="w-4 h-4"></i><span>Leader Access &amp; Sync</span></button>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-slate-50/70 space-y-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0">SA</div>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold text-slate-800 truncate">Leader Portal</p>
+            <p id="loggedInEmailDisplay" class="text-[11px] text-slate-500 truncate">Leader Session</p>
+          </div>
+        </div>
+        <button type="button" onclick="handleSignOut()" class="w-full h-9 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 text-slate-700 hover:text-rose-700 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"><i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Sign Out</span></button>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- VIEW 1: PROJECTS -->
+      <section id="view-projects" class="admin-view bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Projects</h2>
+            <p class="text-xs text-slate-500">Track running, upcoming, and completed sector &amp; unit projects</p>
+          </div>
+          <div class="no-print flex items-center gap-2">
+            <button type="button" onclick="window.print()" class="h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="file-down" class="w-4 h-4 text-emerald-600"></i><span>Export PDF</span></button>
+            <button type="button" onclick="openProjectModal()" class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="plus" class="w-4 h-4"></i><span>Add Project</span></button>
+          </div>
+        </div>
+        <div class="no-print px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200 overflow-x-auto">
+            <button type="button" data-pstatus="ALL" onclick="setProjectStatusFilter('ALL')" class="proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white cursor-pointer">All</button>
+            <button type="button" data-pstatus="Running" onclick="setProjectStatusFilter('Running')" class="proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">Running</button>
+            <button type="button" data-pstatus="Upcoming" onclick="setProjectStatusFilter('Upcoming')" class="proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">Upcoming</button>
+            <button type="button" data-pstatus="Completed" onclick="setProjectStatusFilter('Completed')" class="proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">Completed</button>
+          </div>
+          <select id="projectWingFilter" onchange="renderProjectsGrid()" class="h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold"></select>
+        </div>
+        <div class="p-5 sm:p-6"><div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div></div>
+      </section>
+
+      <!-- VIEW 2: MEMBERS WORKSPACE (EXACT backup.html DESIGN IN EMERALD GREEN) -->
+      <section id="view-members" class="admin-view hidden space-y-4">
+        <div id="membersWorkspaceRoot"></div>
+      </section>
+
+      <!-- VIEW 3: COMMITTEE & WINGS -->
+      <section id="view-committee" class="admin-view hidden bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-200 flex items-center justify-between">
+          <div><h2 class="text-lg font-bold text-slate-900">Committee &amp; Wings</h2><p class="text-xs text-slate-500">Manage Sector, Unit, and Wing assignments</p></div>
+        </div>
+        <div id="committeeSummaryRoot" class="p-5 sm:p-6"></div>
+      </section>
+
+      <!-- VIEW 4: UNITS -->
+      <section id="view-units" class="admin-view hidden bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-200"><h2 class="text-lg font-bold text-slate-900">Units</h2><p class="text-xs text-slate-500">Gudalur Sector units synced with Member Workspace</p></div>
+        <div class="p-5 sm:p-6 space-y-4">
+          <form onsubmit="addNewUnit(event)" class="flex gap-2 max-w-md">
+            <input id="newUnitInput" required placeholder="Enter unit name..." class="flex-1 h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm" />
+            <button type="submit" class="h-10 px-4 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer">Add Unit</button>
+          </form>
+          <div id="unitsManagerContainer" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: MESSAGE HUB (WHATSAPP & INSTAGRAM) -->
+      <section id="view-outreach" class="admin-view hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4 h-fit">
+          <div><h2 class="text-lg font-bold text-slate-900">Message Hub</h2><p class="text-xs text-slate-500">WhatsApp &amp; Instagram outreach powered by Member Workspace data</p></div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="insertVariable('{name}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold cursor-pointer">{name}</button>
+            <button type="button" onclick="insertVariable('{unit}')" class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium cursor-pointer">{unit}</button>
+          </div>
+          <textarea id="outreachMessageInput" rows="4" oninput="updateOutreachPreview()" class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-600">Assalamu Alaikum {name},
+Greetings from SSF Gudalur Sector ({unit}). Please stay updated on our upcoming sector programs.</textarea>
+          <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-950">Rapid Send Queue <span id="rapidQueueCounter" class="ml-1 px-2 py-0.5 rounded-full bg-white text-emerald-800">0 / 0</span></span>
+              <div class="inline-flex p-0.5 rounded-lg bg-white border border-slate-200">
+                <button type="button" id="outreachChannelBtn-whatsapp" onclick="setOutreachChannel('whatsapp')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-600 text-white cursor-pointer">WhatsApp</button>
+                <button type="button" id="outreachChannelBtn-instagram" onclick="setOutreachChannel('instagram')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 cursor-pointer">Instagram</button>
+              </div>
+            </div>
+            <div id="rapidQueueCurrentBox" class="p-3 rounded-xl bg-white border border-emerald-200/80 text-xs text-slate-600">Select members on the right to start sending.</div>
+            <div class="flex gap-2">
+              <button type="button" id="rapidSendNextBtn" onclick="sendRapidQueueCurrentAndNext()" disabled class="flex-1 h-9 rounded-xl bg-emerald-600 disabled:bg-slate-200 text-white text-xs font-bold cursor-pointer">Send &amp; Next</button>
+              <button type="button" onclick="skipRapidQueueCurrent()" class="h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer">Skip</button>
+              <button type="button" onclick="clearOutreachSelection()" class="h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer">Clear</button>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 whitespace-pre-line" id="outreachPreviewText"></div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex flex-col">
+          <div class="p-5 border-b border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Recipients (<span id="outreachRecipientCount">0</span>)</h3>
+              <button type="button" onclick="selectAllFilteredOutreach()" class="text-xs font-bold text-emerald-700 hover:underline cursor-pointer">Select All</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="outreachSearchInput" oninput="renderOutreachRecipients()" placeholder="Search name..." class="h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              <select id="outreachUnitFilter" onchange="renderOutreachRecipients()" class="h-9 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"><option value="ALL">All Units</option></select>
+              <select id="outreachStayFilter" onchange="renderOutreachRecipients()" class="h-9 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold">
+                <option value="ALL">All Stay</option>
+                <option value="home">Staying at Home</option>
+                <option value="elsewhere">Staying Elsewhere</option>
+                <option value="committee">Committee Only</option>
+              </select>
+            </div>
+          </div>
+          <div id="outreachRecipientsList" class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: SCHEDULES -->
+      <section id="view-schedules" class="admin-view hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs h-fit space-y-3">
+          <h2 class="text-lg font-bold text-slate-900">Schedules &amp; Alerts</h2>
+          <form onsubmit="saveScheduleSubmit(event)" class="space-y-3">
+            <input id="schTitle" required placeholder="Alert Title" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+            <input id="schDate" type="date" required class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+            <textarea id="schNotes" rows="3" required placeholder="Message text..." class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"></textarea>
+            <button type="submit" class="w-full h-10 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer">Save Alert</button>
+          </form>
+        </div>
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+          <div class="p-5 border-b border-slate-200 font-bold text-sm">Active Alerts</div>
+          <div id="schedulesListContainer" class="divide-y divide-slate-100"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: LEADER ACCESS & SYNC -->
+      <section id="view-access" class="admin-view hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs h-fit space-y-3">
+          <h2 id="accessFormTitle" class="text-lg font-bold text-slate-900">Create Leader Account</h2>
+          <form id="portalAccessForm" onsubmit="savePortalAccessSubmit(event)" class="space-y-3">
+            <input type="hidden" id="paEditId" value="" />
+            <input id="paName" required placeholder="Leader Display Name" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="paUserId" required placeholder="User ID" class="h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono" />
+              <input id="paPassword" required placeholder="Password" class="h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="paRole" onchange="togglePortalUnitField()" class="h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold">
+                <option value="unit">Unit Leader</option>
+                <option value="wing">Sector Wing</option>
+                <option value="sector">Sector Executive</option>
+              </select>
+              <select id="paUnit" class="h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"></select>
+            </div>
+            <div id="paWingWrapper" class="hidden">
+              <select id="paWing" class="w-full h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"></select>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+              <label class="flex items-center justify-between"><span>Projects</span><input type="checkbox" id="permProjects" checked class="accent-emerald-600" /></label>
+              <label class="flex items-center justify-between"><span>Members Workspace</span><input type="checkbox" id="permViewMembers" checked class="accent-emerald-600" /></label>
+              <label class="flex items-center justify-between"><span>Message Hub</span><input type="checkbox" id="permOutreach" checked class="accent-emerald-600" /></label>
+              <label class="flex items-center justify-between"><span>Schedules &amp; Alerts</span><input type="checkbox" id="permSchedules" class="accent-emerald-600" /></label>
+            </div>
+            <button type="submit" class="w-full h-10 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer">Save Leader Account</button>
+          </form>
+        </div>
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+          <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+            <span class="font-bold text-sm">Configured Leader Accounts</span>
+            <button type="button" onclick="syncHubToCloudAndLocal(true)" class="px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer">Sync Now</button>
+          </div>
+          <div id="portalUsersListContainer" class="divide-y divide-slate-100"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- PROJECT MODAL -->
+  <div id="projectModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex items-center justify-between"><h3 id="projectModalTitle" class="text-base font-bold">Add Project</h3><button type="button" onclick="closeProjectModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <form onsubmit="saveProjectSubmit(event)" class="space-y-3">
+        <input type="hidden" id="pEditId" value="" />
+        <input id="pTitle" required placeholder="Project Title" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+        <div class="grid grid-cols-2 gap-3">
+          <select id="pWing" class="h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"></select>
+          <select id="pScope" class="h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"><option value="Sector">Sector</option><option value="Unit">Unit</option></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input type="date" id="pStartDate" class="h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+          <input type="date" id="pEndDate" class="h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+        </div>
+        <textarea id="pSummary" rows="2" placeholder="Summary..." class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"></textarea>
+        <div class="flex justify-end gap-2"><button type="button" onclick="closeProjectModal()" class="h-9 px-4 rounded-xl border border-slate-200 text-xs font-semibold">Cancel</button><button type="submit" class="h-9 px-4 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer">Save Project</button></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDI5EF-rVuERIETCCX1Otf2ZsTTZhCwpWU",
+      authDomain: "gudalur-sector-hub.firebaseapp.com",
+      projectId: "gudalur-sector-hub",
+      storageBucket: "gudalur-sector-hub.firebasestorage.app",
+      messagingSenderId: "881510429303",
+      appId: "1:881510429303:web:3dc8921930f2e582f4cc72",
+      measurementId: "G-WTL946VF9J"
+    };
+
+    const SUPER_ADMIN_EMAIL = "mrsalugdr@gmail.com";
+    const HUB_SYNC_STORAGE_KEY = "ssf_gudalur_hub_state_v1";
+    const PAGE_SIZE = 40;
+
+    const DEFAULT_UNITS = ['Thorapplly','First Mile','Makkamoola','Gudalur Town','Second Mile','Chevedipet','Mel Gudalur','Puliyampara','Mankuzhi','Chembala'];
+    const DEFAULT_WINGS = ['Smart Core','WEFI','PR & Media','QD','GD',"Let's Smile"];
+    const EDUCATION_TYPES = ['SSLC or below','Higher Secondary','Undergraduate (UG)','Dawa','ITI','Diploma','Postgraduate (PG)','Professional Course','Entrance Coaching','PhD / Doctorate'];
+    const JOB_OPTIONS = ['Student','Not Working','Freelance','Teaching / Madarsa','Business / Shop','Bakery / Hotel','Sales / Marketing','Driver','Gulf / Abroad','IT / Tech','Government Job','Daily Wage / Construction','Healthcare / Medical','Accountant / Office','Tailoring / Craft','Agriculture / Estate','Other'];
+    const WORK_LOCATIONS = ['Native District (Nilgiris)','Outside Nilgiris (Within Tamil Nadu)','Kerala','Other States (India)','Outside India'];
+    const VISITS_HOME_OPTIONS = ['Daily','Weekly','Fridays','Sundays','Monthly','Vacation Only','Abroad'];
+    const FREE_TIME_OPTIONS = ['Morning','Afternoon','Evening','Night','Flexible'];
+    const WEEKLY_OFF_DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const AMBITION_OPTIONS = ['Business / Entrepreneur','IT / Tech','Civil Service','Medical','Teaching',"Islamic Scholar / Da'wa",'Media / Design','Government Job','Abroad Career'];
+    const SKILL_OPTIONS = ['Designing','Speech','Video Editing','Photography','Tech / Web','Writing','Organizing','Media'];
+    const SECRETARIAT_POSTS = ['President','General Secretary','Executive Secretary','Wing Secretary'];
+    const WING_OPTIONS = ['Smart Core','WEFI','PR & Media','QD','GD',"Let's Smile"];
+    const TIME_SLOTS = (() => {
+      const slots = [];
+      for (let mins = 5 * 60; mins <= 23 * 60 + 30; mins += 30) {
+        const h24 = Math.floor(mins / 60), m = mins % 60;
+        const p = h24 >= 12 ? 'PM' : 'AM', h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+        slots.push(`${h12}:${String(m).padStart(2,'0')} ${p}`);
+      }
+      return slots;
+    })();
+
+    let auth = null, db = null;
+    const state = {
+      currentUser: null,
+      activeView: 'projects',
+      projectStatusFilter: 'ALL',
+      // Member Workspace State (from backup.html)
+      search: '', unitFilter: 'All', statusFilter: 'All', stayFilter: 'All', committeeFilter: 'All',
+      page: 1, editingId: null, draft: null, portalExpanded: false, jobDropdownOpen: false, headerMenuOpen: false, openCustomField: null,
+      standalone: { active: false, memberId: null, isPreview: false },
+      cropper: null,
+      // Outreach State
+      outreachChannel: 'whatsapp', outreachSelectedIds: [], outreachSentIds: [],
+      hub: { members: [], projects: [], wings: [...DEFAULT_WINGS], units: [...DEFAULT_UNITS], schedules: [], portalUsers: [] }
+    };
+
+    function defaultCommittee() {
+      return { unitExec:false, unitExecWing:'', unitSec:false, unitSecPost:'', unitSecWing:'', sectorExec:false, sectorExecWing:'', sectorSec:false, sectorSecPost:'', sectorSecWing:'' };
+    }
+    function esc(v){ return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+    function escJs(v){ return esc(String(v??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r?\n/g,' ')); }
+    function cleanMojibake(raw){ return raw==null?'':String(raw).replace(/^\uFEFF|^ï»¿/g,'').trim(); }
+    function cleanMobile(raw){ if(!raw)return''; const d=String(raw).replace(/\D/g,''); return d.length>10?d.slice(-10):d; }
+    function getInitials(name){ if(!name)return'?'; const p=String(name).trim().split(/\s+/); return p.length>=2?(p[0][0]+p[1][0]).toUpperCase():p[0].slice(0,2).toUpperCase(); }
+    function formatDateDDMMYYYY(iso){ if(!iso)return''; const m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m?`${m[3]}-${m[2]}-${m[1]}`:iso; }
+    function parseExcelDateToISO(val){
+      if(!val) return '';
+      if(val instanceof Date && !isNaN(val.getTime())) return val.toISOString().slice(0,10);
+      const n = typeof val==='number'?val:(/^\d{4,6}(\.\d+)?$/.test(String(val).trim())?Number(val):NaN);
+      if(!isNaN(n)&&n>1000&&n<100000){
+        if(window.XLSX?.SSF?.parse_date_code){ const p=XLSX.SSF.parse_date_code(n); if(p?.y) return `${p.y}-${String(p.m).padStart(2,'0')}-${String(p.d).padStart(2,'0')}`; }
+        const dt=new Date(Math.round((n-25569)*86400*1000)); if(!isNaN(dt.getTime())) return dt.toISOString().slice(0,10);
+      }
+      const s=cleanMojibake(val);
+      const dmy=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+      if(dmy) return `${dmy[3]}-${dmy[2].padStart(2,'0')}-${dmy[1].padStart(2,'0')}`;
+      const f=new Date(s); return !isNaN(f.getTime())?f.toISOString().slice(0,10):'';
+    }
+    function getCommitteeBadges(m){
+      if(!m?.hasCommittee || !m?.committee) return [];
+      const c=m.committee, out=[];
+      if(c.unitExec) out.push(c.unitExecWing?`Unit Executive (${c.unitExecWing})`:'Unit Executive');
+      if(c.unitSec){ const d=[c.unitSecPost,c.unitSecWing].filter(Boolean).join(' • '); out.push(d?`Unit Secretariat (${d})`:'Unit Secretariat'); }
+      if(c.sectorExec) out.push(c.sectorExecWing?`Sector Executive (${c.sectorExecWing})`:'Sector Executive');
+      if(c.sectorSec){ const d=[c.sectorSecPost,c.sectorSecWing].filter(Boolean).join(' • '); out.push(d?`Sector Secretariat (${d})`:'Sector Secretariat'); }
+      return out;
+    }
+    function getCompletion(m){
+      if(!m) return {count:0,total:4,status:'pending',label:'Info Pending (0/4)'};
+      const wa=cleanMobile(m.sameAsContact?m.mobile:(m.whatsapp||m.phone));
+      const stayOk=m.stayType==='home'||(m.stayType==='elsewhere'&&Boolean(m.currentStay?.trim())&&Array.isArray(m.homeAvailability)&&m.homeAvailability.length>0);
+      const freeOk=(Array.isArray(m.freeTime)&&m.freeTime.length>0)||(Boolean(m.freeTimeFrom)&&Boolean(m.freeTimeTo))||(Array.isArray(m.weeklyOff)&&m.weeklyOff.length>0);
+      let count=0; if(m.photo||m.photoUrl)count++; if(stayOk)count++; if(freeOk)count++; if(wa.length===10)count++;
+      if(count===0) return {count,total:4,status:'pending',label:'Info Pending (0/4)'};
+      if(count<4) return {count,total:4,status:'partial',label:`Partial (${count}/4)`};
+      return {count,total:4,status:'completed',label:'Info Completed (4/4)'};
+    }
+    function completionBadgeHTML(comp){
+      if(comp.status==='completed') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 text-[11px] font-medium whitespace-nowrap">Info Completed 4/4</span>`;
+      if(comp.status==='partial') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200/70 text-[11px] font-medium whitespace-nowrap">Partial ${comp.count}/4</span>`;
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70 text-[11px] font-medium whitespace-nowrap">Info Pending 0/4</span>`;
+    }
+
+    function showToast(msg, isError=false){
+      const box=document.getElementById('toastContainer'); if(!box)return;
+      const el=document.createElement('div');
+      el.className=`fade-in pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs font-medium flex items-center gap-2 ${isError?'bg-rose-50 border-rose-200 text-rose-800':'bg-slate-900 border-slate-800 text-white'}`;
+      el.innerHTML=`<span class="w-2 h-2 rounded-full ${isError?'bg-rose-500':'bg-emerald-400'} shrink-0"></span><span>${esc(msg)}</span>`;
+      box.appendChild(el);
+      setTimeout(()=>{ el.style.opacity='0'; setTimeout(()=>el.remove(),200); },2600);
+    }
+    function copyTextToClipboard(text){ navigator.clipboard?.writeText(text); showToast('Link copied to clipboard'); }
+    function togglePasswordVisibility(id,btn){ const inp=document.getElementById(id); if(!inp)return; inp.type=inp.type==='password'?'text':'password'; }
+
+    // Firebase Sync
+    function loadLocalHubState(){ try{ const r=localStorage.getItem(HUB_SYNC_STORAGE_KEY); if(r) Object.assign(state.hub, JSON.parse(r)); }catch(_){} }
+    async function syncHubToCloudAndLocal(notify=false){
+      const payload={ ...state.hub, updatedAt: Date.now() };
+      try{ localStorage.setItem(HUB_SYNC_STORAGE_KEY, JSON.stringify(payload)); }catch(_){}
+      if(db){
+        try{ await db.collection('sectorHub').doc('masterState').set(payload,{merge:true}); if(notify) showToast('Live synced'); }
+        catch(e){ if(notify) showToast('Saved locally'); }
+      } else if(notify) showToast('Saved locally');
+    }
+    function initFirebaseMaster(){
+      try{
+        if(!window.firebase) return;
+        if(!firebase.apps.length) firebase.initializeApp(DEFAULT_FIREBASE_CONFIG);
+        auth=firebase.auth(); db=firebase.firestore();
+        auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
+        db.collection('sectorHub').doc('masterState').onSnapshot(doc=>{
+          if(!doc.exists) return;
+          const d=doc.data()||{};
+          Object.assign(state.hub, d);
+          if(!Array.isArray(state.hub.members)) state.hub.members=[];
+          if(!Array.isArray(state.hub.units)||!state.hub.units.length) state.hub.units=[...DEFAULT_UNITS];
+          try{ localStorage.setItem(HUB_SYNC_STORAGE_KEY, JSON.stringify(state.hub)); }catch(_){}
+          if(state.standalone.active) renderStandaloneMemberView();
+          else if(state.currentUser) renderAllViews();
+        });
+      }catch(e){}
+    }
+
+    // Auth
+    async function handleEmailLogin(e){
+      e.preventDefault();
+      const idOrEmail = (document.getElementById('loginEmail')?.value || '').trim();
+      const pass = document.getElementById('loginPassword')?.value || '';
+
+      // 1. Check Super Admin Email Login via Firebase Auth
+      if (idOrEmail.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
+        if (!auth) { showToast('Auth not ready.', true); return; }
+        try {
+          await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+          const cred = await auth.signInWithEmailAndPassword(idOrEmail, pass);
+          if ((cred.user?.email || '').toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
+            state.currentUser = cred.user;
+            setScreen('dashboard');
+            document.getElementById('loggedInEmailDisplay').textContent = cred.user.email;
+            renderAllViews(); switchView('projects');
+          }
+        } catch (err) {
+          showToast('Invalid admin email or password.', true);
+        }
+        return;
+      }
+
+      // 2. Check Leader User ID & Password from Firebase-synced portalUsers
+      const users = Array.isArray(state.hub.portalUsers) ? state.hub.portalUsers : [];
+      const matched = users.find(u => u.userId === idOrEmail && u.password === pass && u.active !== false);
+      if (matched) {
+        state.currentUser = { email: matched.userId, name: matched.name, role: matched.role, unit: matched.unit, wing: matched.wing };
+        setScreen('dashboard');
+        document.getElementById('loggedInEmailDisplay').textContent = matched.name || matched.userId;
+        renderAllViews(); switchView('members');
+        showToast('Signed in as ' + (matched.name || matched.userId));
+      } else {
+        showToast('Invalid User ID or password.', true);
+      }
+    }
+
+    async function handleSignOut(){ state.currentUser=null; if(auth?.currentUser) await auth.signOut(); setScreen('signin'); }
+    function setScreen(s){
+      document.getElementById('authGateView').classList.toggle('hidden', s!=='signin');
+      document.getElementById('adminAppView').classList.toggle('hidden', s!=='dashboard');
+      document.getElementById('standaloneRoot').classList.toggle('hidden', s!=='standalone');
+    }
+
+    function toggleMobileSidebar(force){
+      const sb=document.getElementById('adminSidebar'), bd=document.getElementById('mobileSidebarBackdrop');
+      const open=typeof force==='boolean'?force:sb.classList.contains('-translate-x-full');
+      sb.classList.toggle('-translate-x-full', !open); sb.classList.toggle('pointer-events-none', !open);
+      bd.classList.toggle('hidden', !open); bd.classList.toggle('pointer-events-none', !open);
+    }
+    function switchView(v){
+      state.activeView=v;
+      document.querySelectorAll('.admin-view').forEach(el=>el.classList.add('hidden'));
+      document.getElementById(`view-${v}`)?.classList.remove('hidden');
+      document.querySelectorAll('#adminSidebar .nav-item').forEach(btn=>{
+        const a=btn.dataset.nav===v;
+        btn.className=a?'nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-800 cursor-pointer':'nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer';
+      });
+      toggleMobileSidebar(false);
+    }
+
+    function renderAllViews(){
+      populateDropdowns();
+      renderProjectsGrid();
+      renderMembersWorkspace();
+      renderCommitteeSummary();
+      renderUnitsManager();
+      renderOutreachRecipients();
+      updateOutreachPreview();
+      renderSchedulesList();
+      renderPortalUsersList();
+      if(window.lucide) lucide.createIcons();
+    }
+
+    function populateDropdowns(){
+      const units=state.hub.units||DEFAULT_UNITS, wings=state.hub.wings||DEFAULT_WINGS;
+      const setOpts=(id,first,arr)=>{ const el=document.getElementById(id); if(!el)return; const p=el.value; el.innerHTML=(first?`<option value="${first.v}">${first.l}</option>`:'')+arr.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join(''); if(p&&[...el.options].some(o=>o.value===p))el.value=p; };
+      setOpts('projectWingFilter',{v:'ALL',l:'All Wings'},wings);
+      setOpts('pWing',null,wings);
+      setOpts('outreachUnitFilter',{v:'ALL',l:'All Units'},units);
+      setOpts('paUnit',null,units);
+      setOpts('paWing',null,wings);
+    }
+
+    // =========================================================================
+    // MEMBER WORKSPACE (EXACT backup.html DESIGN IN EMERALD GREEN)
+    // =========================================================================
+    function renderMembersWorkspace(){
+      const root=document.getElementById('membersWorkspaceRoot'); if(!root)return;
+      const members=state.hub.members||[];
+      const hasData=members.length>0;
+      const units=Array.from(new Set(members.map(m=>m.unit).filter(Boolean))).sort();
+      const q=state.search.trim().toLowerCase();
+      const filtered=members.filter(m=>{
+        if(state.unitFilter!=='All' && m.unit!==state.unitFilter) return false;
+        if(state.statusFilter!=='All' && getCompletion(m).status!==state.statusFilter) return false;
+        if(state.stayFilter!=='All' && m.stayType!==state.stayFilter) return false;
+        if(state.committeeFilter!=='All'){
+          const c=m.hasCommittee&&m.committee?m.committee:{};
+          if(state.committeeFilter==='any'&&getCommitteeBadges(m).length===0) return false;
+          if(state.committeeFilter==='unitExec'&&!c.unitExec) return false;
+          if(state.committeeFilter==='unitSec'&&!c.unitSec) return false;
+          if(state.committeeFilter==='sectorExec'&&!c.sectorExec) return false;
+          if(state.committeeFilter==='sectorSec'&&!c.sectorSec) return false;
+        }
+        if(!q) return true;
+        return (m.name||'').toLowerCase().includes(q)||(m.mobile||'').includes(q)||(m.unit||'').toLowerCase().includes(q)||(m.course||'').toLowerCase().includes(q)||(m.institution||'').toLowerCase().includes(q)||(m.currentStay||'').toLowerCase().includes(q)||(m.skills||[]).some(s=>s.toLowerCase().includes(q));
+      });
+      const totalPages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
+      if(state.page>totalPages) state.page=totalPages;
+      const start=(state.page-1)*PAGE_SIZE;
+      const pageRows=filtered.slice(start,start+PAGE_SIZE);
+
+      root.innerHTML=`
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-visible">
+          <div class="px-4 sm:px-6 py-4 border-b border-slate-200 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold text-slate-900">Member Data</h2>
+                ${hasData?`<p class="text-[11px] text-slate-500 mt-0.5"><strong class="text-slate-800">${members.length}</strong> total members</p>`:''}
+              </div>
+              <div class="relative shrink-0" onclick="event.stopPropagation()">
+                <button type="button" onclick="state.headerMenuOpen=!state.headerMenuOpen; renderMembersWorkspace();" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-xs cursor-pointer">
+                  <span>+ Add</span>
+                </button>
+                ${state.headerMenuOpen?`
+                  <div class="fade-in absolute right-0 mt-1.5 w-52 bg-white border border-slate-200 rounded-2xl shadow-xl py-1.5 z-40">
+                    <button type="button" onclick="state.headerMenuOpen=false; openAddMemberModal();" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-800 hover:bg-slate-50 cursor-pointer">Add Member Manually</button>
+                    <button type="button" onclick="state.headerMenuOpen=false; document.getElementById('excelFileInput').click();" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-800 hover:bg-slate-50 cursor-pointer">Upload / Sync Excel</button>
+                    <div class="my-1 border-t border-slate-100"></div>
+                    <button type="button" onclick="state.headerMenuOpen=false; exportMembersExcel();" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Export Excel</button>
+                    <button type="button" onclick="state.headerMenuOpen=false; confirmClearAllMembers();" class="w-full px-3.5 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer">Clear All Data</button>
+                  </div>
+                `:''}
+              </div>
+            </div>
+            ${hasData?`
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input id="mwSearchInput" type="text" value="${esc(state.search)}" oninput="state.search=this.value; state.page=1; renderMembersWorkspace(); document.getElementById('mwSearchInput')?.focus();" placeholder="Search name, mobile, unit, institution, place, skills..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-emerald-700" />
+                <div class="flex items-center gap-2 overflow-x-auto pb-0.5 sm:pb-0">
+                  <select onchange="state.unitFilter=this.value; state.page=1; renderMembersWorkspace();" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm shrink-0">
+                    <option value="All" ${state.unitFilter==='All'?'selected':''}>All Units (${units.length})</option>
+                    ${units.map(u=>`<option value="${esc(u)}" ${state.unitFilter===u?'selected':''}>${esc(u)}</option>`).join('')}
+                  </select>
+                  <select onchange="state.statusFilter=this.value; state.page=1; renderMembersWorkspace();" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm shrink-0">
+                    <option value="All" ${state.statusFilter==='All'?'selected':''}>All Status</option>
+                    <option value="completed" ${state.statusFilter==='completed'?'selected':''}>Info Completed</option>
+                    <option value="partial" ${state.statusFilter==='partial'?'selected':''}>Partial</option>
+                    <option value="pending" ${state.statusFilter==='pending'?'selected':''}>Info Pending</option>
+                  </select>
+                  <select onchange="state.stayFilter=this.value; state.page=1; renderMembersWorkspace();" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm shrink-0">
+                    <option value="All" ${state.stayFilter==='All'?'selected':''}>All Stay</option>
+                    <option value="home" ${state.stayFilter==='home'?'selected':''}>Staying at Home</option>
+                    <option value="elsewhere" ${state.stayFilter==='elsewhere'?'selected':''}>Staying Elsewhere</option>
+                  </select>
+                  <select onchange="state.committeeFilter=this.value; state.page=1; renderMembersWorkspace();" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm shrink-0">
+                    <option value="All" ${state.committeeFilter==='All'?'selected':''}>All Committee</option>
+                    <option value="any" ${state.committeeFilter==='any'?'selected':''}>Any Committee</option>
+                    <option value="unitExec" ${state.committeeFilter==='unitExec'?'selected':''}>Unit Executive</option>
+                    <option value="unitSec" ${state.committeeFilter==='unitSec'?'selected':''}>Unit Secretariat</option>
+                    <option value="sectorExec" ${state.committeeFilter==='sectorExec'?'selected':''}>Sector Executive</option>
+                    <option value="sectorSec" ${state.committeeFilter==='sectorSec'?'selected':''}>Sector Secretariat</option>
+                  </select>
+                </div>
+              </div>
+            `:''}
+          </div>
+
+          <div class="p-4 sm:p-5">
+            ${!hasData?`
+              <div class="max-w-md mx-auto my-8 border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center space-y-3">
+                <h3 class="text-base font-semibold text-slate-900">Upload Portal Excel Sheet</h3>
+                <p class="text-xs text-slate-500">Upload your .xlsx, .xls, or .csv sheet from portal.ssfkerala.org</p>
+                <div class="flex justify-center gap-2 pt-2">
+                  <button type="button" onclick="document.getElementById('excelFileInput').click()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Upload Excel</button>
+                  <button type="button" onclick="openAddMemberModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer">Add Manually</button>
+                </div>
+              </div>
+            `:(pageRows.length===0?`<div class="py-12 text-center text-sm text-slate-500">No members match your search or filter.</div>`:`
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${pageRows.map(m=>renderMemberCardHTML(m)).join('')}
+              </div>
+              ${totalPages>1?`
+                <div class="flex items-center justify-between pt-4 mt-4 border-t border-slate-100">
+                  <span class="text-xs text-slate-500">Page ${state.page} of ${totalPages} (${filtered.length} members)</span>
+                  <div class="flex gap-2">
+                    <button type="button" ${state.page<=1?'disabled':''} onclick="state.page--; renderMembersWorkspace();" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs disabled:opacity-40 cursor-pointer">Prev</button>
+                    <button type="button" ${state.page>=totalPages?'disabled':''} onclick="state.page++; renderMembersWorkspace();" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs disabled:opacity-40 cursor-pointer">Next</button>
+                  </div>
+                </div>
+              `:''}
+            `)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMemberCardHTML(m){
+      const comp=getCompletion(m);
+      const brief=[m.age?`${m.age} yrs`:'', m.dob?formatDateDDMMYYYY(m.dob):'', m.course||m.educationType, m.job].filter(Boolean).join(' • ');
+      const badges=getCommitteeBadges(m);
+      const stayLabel=m.stayType==='home'?'Staying at Home':(m.stayType==='elsewhere'?(m.currentStay?`Elsewhere: ${m.currentStay}`:'Staying Elsewhere'):'');
+      const photo=m.photo||m.photoUrl||'';
+      return `
+        <div onclick="openEditorDrawer('${escJs(m.id)}')" class="bg-white rounded-2xl border border-slate-200 hover:border-slate-300 p-3.5 transition-colors cursor-pointer flex flex-col justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button type="button" onclick="${photo?`event.stopPropagation(); openLightbox('${escJs(photo)}','${escJs(m.name)}')`:''}" class="w-11 h-11 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+              ${photo?`<img src="${photo}" alt="${esc(m.name)}" class="w-full h-full object-cover"/>`:`<span class="text-xs font-semibold text-emerald-700">${esc(getInitials(m.name))}</span>`}
+            </button>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-semibold text-slate-900 truncate">${esc(m.name)}</h3>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium shrink-0">${esc(m.unit)}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5 truncate">${esc(m.mobile||m.whatsapp||'No mobile')}${brief?` • ${esc(brief)}`:''}</p>
+              ${(stayLabel||badges.length)?`
+                <div class="flex flex-wrap gap-1 mt-1.5">
+                  ${stayLabel?`<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium">${esc(stayLabel)}</span>`:''}
+                  ${badges.map(b=>`<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-100 text-[11px] font-medium">${esc(b)}</span>`).join('')}
+                </div>
+              `:''}
+            </div>
+          </div>
+          <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2" onclick="event.stopPropagation()">
+            ${completionBadgeHTML(comp)}
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openEditorDrawer('${escJs(m.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-medium cursor-pointer">${comp.status==='completed'?'Edit':'Add Info'}</button>
+              <button type="button" onclick="openShareModal('${escJs(m.id)}')" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-emerald-700 hover:text-emerald-700 text-slate-700 text-xs font-medium cursor-pointer">Link</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Drawer Editor (exact backup.html flow in emerald green)
+    function openEditorDrawer(id){
+      const m=state.hub.members.find(x=>x.id===id); if(!m)return;
+      state.editingId=id; state.draft=JSON.parse(JSON.stringify(m));
+      if(!state.draft.committee) state.draft.committee=defaultCommittee();
+      state.portalExpanded=false; state.jobDropdownOpen=false; state.openCustomField=null;
+      const root=document.getElementById('drawerRoot');
+      root.classList.remove('hidden');
+      root.innerHTML=`
+        <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] flex justify-end" onclick="if(event.target===this) closeEditorDrawer()">
+          <div class="drawer-enter w-full max-w-md bg-white h-full shadow-2xl flex flex-col">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <h2 class="text-sm font-semibold text-slate-900 truncate">${esc(state.draft.name)}</h2>
+                <div class="flex items-center gap-2 mt-0.5"><span class="text-xs text-slate-500">${esc(state.draft.unit)}</span><span id="completionBadgeSlot">${completionBadgeHTML(getCompletion(state.draft))}</span></div>
+              </div>
+              <button type="button" onclick="closeEditorDrawer()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="drawerFormBody" class="flex-1 overflow-y-auto px-4 py-4">${renderFormInnerHTML(state.draft)}</div>
+            <div class="px-4 py-2.5 border-t border-slate-200 flex items-center justify-between gap-2">
+              <button type="button" onclick="deleteMemberConfirm('${escJs(state.draft.id)}')" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer">Delete</button>
+              <div class="flex gap-2">
+                <button type="button" onclick="closeEditorDrawer()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium cursor-pointer">Cancel</button>
+                <button type="button" onclick="saveDraftChanges()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer">Save Changes</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      if(window.lucide) lucide.createIcons();
+    }
+    function closeEditorDrawer(){ state.editingId=null; state.draft=null; const r=document.getElementById('drawerRoot'); r.classList.add('hidden'); r.innerHTML=''; }
+    function refreshActiveForm(){
+      if(!state.draft) return;
+      const b=document.getElementById('completionBadgeSlot'); if(b) b.innerHTML=completionBadgeHTML(getCompletion(state.draft));
+      const dBody=document.getElementById('drawerFormBody');
+      if(dBody){ const t=dBody.scrollTop; dBody.innerHTML=renderFormInnerHTML(state.draft); dBody.scrollTop=t; return; }
+      const sBody=document.getElementById('standaloneFormBody');
+      if(sBody) sBody.innerHTML=renderFormInnerHTML(state.draft);
+    }
+
+    function renderFormInnerHTML(d){
+      const activeWa=d.sameAsContact?(d.mobile||''):(d.whatsapp||'');
+      const c=d.committee||defaultCommittee();
+      const weeklyOff=Array.isArray(d.weeklyOff)?d.weeklyOff:[];
+      const photo=d.photo||d.photoUrl||'';
+      return `
+        <div class="space-y-5">
+          <section class="flex items-center gap-3.5">
+            <input id="photoFileInput" type="file" accept="image/*" onchange="onPhotoSelected(event)" class="hidden" />
+            <button type="button" onclick="${photo?`openLightbox('${escJs(photo)}','${escJs(d.name)}')`:"document.getElementById('photoFileInput').click()"}" class="w-16 h-16 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+              ${photo?`<img src="${photo}" class="w-full h-full object-cover"/>`:`<span class="text-base font-semibold text-emerald-700">${esc(getInitials(d.name))}</span>`}
+            </button>
+            <div class="min-w-0 flex-1">
+              <h4 class="text-sm font-semibold text-slate-900 truncate">${esc(d.name)}</h4>
+              <div class="flex flex-wrap gap-2.5 mt-1">
+                <button type="button" onclick="document.getElementById('photoFileInput').click()" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">${photo?'Change Photo':'Upload Photo'}</button>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">Manual 1:1 crop • &lt;50 KB${d.photoSizeKb?` (${d.photoSizeKb} KB)`:''}</p>
+            </div>
+          </section>
+
+          <section class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Member Details</h3>
+              <button type="button" onclick="state.portalExpanded=!state.portalExpanded; refreshActiveForm();" class="text-xs font-medium text-emerald-700 hover:underline cursor-pointer">${state.portalExpanded?'Done':'Edit Details'}</button>
+            </div>
+            ${!state.portalExpanded?`
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div><span class="block text-[11px] text-slate-400">Mobile</span><span class="font-medium">${esc(d.mobile||'—')}</span></div>
+                <div><span class="block text-[11px] text-slate-400">DOB</span><span class="font-medium">${esc(formatDateDDMMYYYY(d.dob)||'—')}</span></div>
+                <div><span class="block text-[11px] text-slate-400">Age</span><span class="font-medium">${esc(d.age?d.age+' yrs':'—')}</span></div>
+                <div><span class="block text-[11px] text-slate-400">Education</span><span class="font-medium">${esc(d.educationType||'—')}</span></div>
+                <div><span class="block text-[11px] text-slate-400">Course</span><span class="font-medium">${esc(d.course||'—')}</span></div>
+                <div><span class="block text-[11px] text-slate-400">Job</span><span class="font-medium">${esc(d.job||'—')}</span></div>
+              </div>
+            `:`
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div><label class="block text-[11px] text-slate-500 mb-1">Full Name</label><input value="${esc(d.name||'')}" oninput="state.draft.name=this.value" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"/></div>
+                <div><label class="block text-[11px] text-slate-500 mb-1">Mobile</label><input value="${esc(d.mobile||'')}" oninput="state.draft.mobile=this.value" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"/></div>
+                <div><label class="block text-[11px] text-slate-500 mb-1">DOB</label><input type="date" value="${esc(d.dob||'')}" oninput="state.draft.dob=this.value; refreshActiveForm();" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"/></div>
+                <div><label class="block text-[11px] text-slate-500 mb-1">Age</label><input value="${esc(d.age||'')}" oninput="state.draft.age=this.value" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"/></div>
+                <div><label class="block text-[11px] text-slate-500 mb-1">Unit</label><input value="${esc(d.unit||'')}" oninput="state.draft.unit=this.value" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"/></div>
+                <div><label class="block text-[11px] text-slate-500 mb-1">Education Type</label><select onchange="state.draft.educationType=this.value" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"><option value="">Select</option>${EDUCATION_TYPES.map(t=>`<option value="${esc(t)}" ${d.educationType===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+                <div><label class="block text-[11px] text-slate-500 mb-1">Course</label><input value="${esc(d.course||'')}" oninput="state.draft.course=this.value" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"/></div>
+                <div><label class="block text-[11px] text-slate-500 mb-1">Job</label><select onchange="state.draft.job=this.value" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"><option value="">Select</option>${JOB_OPTIONS.map(j=>`<option value="${esc(j)}" ${d.job===j?'selected':''}>${esc(j)}</option>`).join('')}</select></div>
+                <div class="sm:col-span-2"><label class="block text-[11px] text-slate-500 mb-1">Institution</label><input value="${esc(d.institution||'')}" oninput="state.draft.institution=this.value" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"/></div>
+                <div class="sm:col-span-2"><label class="block text-[11px] text-slate-500 mb-1">Job Location</label><select onchange="state.draft.jobLocation=this.value" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"><option value="">Select</option>${WORK_LOCATIONS.map(l=>`<option value="${esc(l)}" ${d.jobLocation===l?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
+              </div>
+            `}
+          </section>
+
+          <section class="space-y-2.5">
+            <label class="block text-xs font-semibold text-slate-800">Current Stay</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="state.draft.stayType='home'; refreshActiveForm();" class="p-3 rounded-xl border text-left cursor-pointer ${d.stayType==='home'?'bg-emerald-50/70 border-emerald-700':'bg-white border-slate-200'}"><span class="block text-xs font-semibold ${d.stayType==='home'?'text-emerald-800':''}">Staying at Home</span><span class="block text-[11px] text-slate-500">Always / mostly home</span></button>
+              <button type="button" onclick="state.draft.stayType='elsewhere'; refreshActiveForm();" class="p-3 rounded-xl border text-left cursor-pointer ${d.stayType==='elsewhere'?'bg-emerald-50/70 border-emerald-700':'bg-white border-slate-200'}"><span class="block text-xs font-semibold ${d.stayType==='elsewhere'?'text-emerald-800':''}">Staying Elsewhere</span><span class="block text-[11px] text-slate-500">Hostel, PG, work, abroad</span></button>
+            </div>
+            ${d.stayType==='elsewhere'?`
+              <div class="pt-2 pl-3 border-l-2 border-emerald-700/30 space-y-3">
+                <input value="${esc(d.currentStay||'')}" oninput="state.draft.currentStay=this.value" placeholder="Location (e.g., Ooty Hostel, Dubai)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"/>
+                ${renderChipGroup('Visits Home','homeAvailability',VISITS_HOME_OPTIONS,d.homeAvailability||[])}
+              </div>
+            `:''}
+          </section>
+
+          <section class="space-y-3">
+            ${renderChipGroup('Daily Free Time','freeTime',FREE_TIME_OPTIONS,d.freeTime||[])}
+            <div class="grid grid-cols-2 gap-2.5">
+              <select onchange="state.draft.freeTimeFrom=this.value; refreshActiveForm();" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs"><option value="">Start Time</option>${TIME_SLOTS.map(s=>`<option value="${s}" ${d.freeTimeFrom===s?'selected':''}>${s}</option>`).join('')}</select>
+              <select onchange="state.draft.freeTimeTo=this.value; refreshActiveForm();" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs"><option value="">End Time</option>${TIME_SLOTS.map(s=>`<option value="${s}" ${d.freeTimeTo===s?'selected':''}>${s}</option>`).join('')}</select>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${WEEKLY_OFF_DAYS.map(day=>`<button type="button" onclick="toggleWeeklyOff('${day}')" class="px-2.5 py-1.5 rounded-xl text-xs font-medium border cursor-pointer ${weeklyOff.includes(day)?'bg-emerald-700 border-emerald-700 text-white':'bg-white border-slate-200'}">${day}</button>`).join('')}
+            </div>
+          </section>
+
+          <section class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-800 mb-1">WhatsApp Number</label>
+              <input ${d.sameAsContact?'disabled':''} value="${esc(activeWa)}" oninput="state.draft.whatsapp=this.value.replace(/\\D/g,'')" placeholder="10-digit WhatsApp number" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"/>
+              <label class="inline-flex items-center gap-2 mt-1.5 text-xs text-slate-600 cursor-pointer"><input type="checkbox" ${d.sameAsContact?'checked':''} onchange="state.draft.sameAsContact=this.checked; if(this.checked)state.draft.whatsapp=state.draft.mobile; refreshActiveForm();" class="accent-emerald-700"/><span>Same as contact number</span></label>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-800 mb-1">Instagram ID</label>
+              <input value="${esc(d.instagram||'')}" oninput="state.draft.instagram=this.value.replace(/^@/,'').trim()" placeholder="username" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"/>
+            </div>
+          </section>
+
+          <section class="space-y-3">
+            ${renderChipGroup('Ambition / Goal','ambitions',AMBITION_OPTIONS,d.ambitions||[])}
+            ${renderChipGroup('Skills','skills',SKILL_OPTIONS,d.skills||[])}
+          </section>
+
+          <section class="space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-slate-800">Committee Responsibility?</label>
+              <div class="inline-flex bg-slate-100 p-0.5 rounded-xl">
+                <button type="button" onclick="state.draft.hasCommittee=false; refreshActiveForm();" class="px-3.5 py-1 rounded-lg text-xs cursor-pointer ${!d.hasCommittee?'bg-white font-semibold shadow-xs':''}">No</button>
+                <button type="button" onclick="state.draft.hasCommittee=true; refreshActiveForm();" class="px-3.5 py-1 rounded-lg text-xs cursor-pointer ${d.hasCommittee?'bg-emerald-700 text-white font-semibold':''}">Yes</button>
+              </div>
+            </div>
+            ${d.hasCommittee?`
+              <div class="space-y-2 text-xs">
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border ${c.unitExec?'bg-emerald-50 border-emerald-700':'border-slate-200'}"><input type="checkbox" ${c.unitExec?'checked':''} onchange="state.draft.committee.unitExec=this.checked; refreshActiveForm();" class="accent-emerald-700"/><span>Unit Executive</span></label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border ${c.unitSec?'bg-emerald-50 border-emerald-700':'border-slate-200'}"><input type="checkbox" ${c.unitSec?'checked':''} onchange="state.draft.committee.unitSec=this.checked; refreshActiveForm();" class="accent-emerald-700"/><span>Unit Secretariat</span></label>
+                ${c.unitSec?`<div class="pl-5 flex flex-wrap gap-1">${SECRETARIAT_POSTS.map(p=>`<button type="button" onclick="state.draft.committee.unitSecPost='${p}'; refreshActiveForm();" class="px-2 py-1 rounded-lg border text-[11px] cursor-pointer ${c.unitSecPost===p?'bg-emerald-700 text-white':'bg-white'}">${p}</button>`).join('')}</div>`:''}
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border ${c.sectorExec?'bg-emerald-50 border-emerald-700':'border-slate-200'}"><input type="checkbox" ${c.sectorExec?'checked':''} onchange="state.draft.committee.sectorExec=this.checked; refreshActiveForm();" class="accent-emerald-700"/><span>Sector Executive</span></label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border ${c.sectorSec?'bg-emerald-50 border-emerald-700':'border-slate-200'}"><input type="checkbox" ${c.sectorSec?'checked':''} onchange="state.draft.committee.sectorSec=this.checked; refreshActiveForm();" class="accent-emerald-700"/><span>Sector Secretariat</span></label>
+                ${c.sectorSec?`<div class="pl-5 flex flex-wrap gap-1">${SECRETARIAT_POSTS.map(p=>`<button type="button" onclick="state.draft.committee.sectorSecPost='${p}'; refreshActiveForm();" class="px-2 py-1 rounded-lg border text-[11px] cursor-pointer ${c.sectorSecPost===p?'bg-emerald-700 text-white':'bg-white'}">${p}</button>`).join('')}</div>`:''}
+              </div>
+            `:''}
+          </section>
+        </div>
+      `;
+    }
+
+    function renderChipGroup(label, field, presets, selected){
+      const all=Array.from(new Set([...presets,...selected]));
+      return `
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-slate-800">${esc(label)}</label>
+          <div class="flex flex-wrap gap-1.5">
+            ${all.map(opt=>`<button type="button" onclick="toggleChip('${field}','${escJs(opt)}')" class="px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer ${selected.includes(opt)?'bg-emerald-700 border-emerald-700 text-white':'bg-white border-slate-200 text-slate-700'}">${esc(opt)}</button>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function toggleChip(f,v){ const a=Array.isArray(state.draft[f])?state.draft[f]:[]; state.draft[f]=a.includes(v)?a.filter(x=>x!==v):[...a,v]; refreshActiveForm(); }
+    function toggleWeeklyOff(d){ const a=Array.isArray(state.draft.weeklyOff)?state.draft.weeklyOff:[]; state.draft.weeklyOff=a.includes(d)?a.filter(x=>x!==d):[...a,d]; refreshActiveForm(); }
+
+    function saveDraftChanges(){
+      if(!state.draft) return;
+      const idx=state.hub.members.findIndex(m=>m.id===state.draft.id);
+      if(idx!==-1) state.hub.members[idx]={...state.draft, portalEdited:true};
+      else state.hub.members.unshift({...state.draft, portalEdited:true});
+      syncHubToCloudAndLocal(true);
+      closeEditorDrawer();
+      renderAllViews();
+    }
+    function deleteMemberConfirm(id){
+      if(!confirm('Delete this member?')) return;
+      state.hub.members=state.hub.members.filter(m=>m.id!==id);
+      syncHubToCloudAndLocal(true);
+      closeEditorDrawer();
+      renderAllViews();
+    }
+
+    // 1:1 Photo Cropper
+    function onPhotoSelected(e){
+      const f=e.target.files?.[0]; if(!f)return;
+      const r=new FileReader();
+      r.onload=ev=>openPhotoCropper(ev.target.result);
+      r.readAsDataURL(f); e.target.value='';
+    }
+    function openPhotoCropper(dataUrl){
+      const img=new Image();
+      img.onload=()=>{
+        const box=260, baseScale=Math.max(box/img.width, box/img.height);
+        state.cropper={ img, boxSize:box, baseScale, zoom:1, offsetX:0, offsetY:0 };
+        document.getElementById('modalRoot').innerHTML=`
+          <div class="fade-in fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+            <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-2xl">
+              <div class="flex justify-between"><h3 class="text-sm font-semibold">Crop Profile Photo (1:1)</h3><button onclick="document.getElementById('modalRoot').innerHTML=''">✕</button></div>
+              <div class="flex justify-center"><canvas id="cropCanvas" width="260" height="260" class="rounded-2xl border-2 border-emerald-700/40 bg-slate-900"></canvas></div>
+              <input type="range" min="1" max="3" step="0.05" value="1" oninput="state.cropper.zoom=parseFloat(this.value)||1; drawCropCanvas();" class="w-full accent-emerald-700"/>
+              <div class="flex justify-end gap-2"><button onclick="document.getElementById('modalRoot').innerHTML=''" class="px-3 py-1.5 rounded-xl border text-xs">Cancel</button><button onclick="applyPhotoCrop()" class="px-4 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Apply</button></div>
+            </div>
+          </div>
+        `;
+        drawCropCanvas();
+      };
+      img.src=dataUrl;
+    }
+    function drawCropCanvas(){
+      const cv=document.getElementById('cropCanvas'), c=state.cropper; if(!cv||!c)return;
+      const ctx=cv.getContext('2d'); ctx.clearRect(0,0,c.boxSize,c.boxSize);
+      const s=c.baseScale*c.zoom, w=c.img.width*s, h=c.img.height*s;
+      ctx.drawImage(c.img,(c.boxSize-w)/2,(c.boxSize-h)/2,w,h);
+    }
+    function applyPhotoCrop(){
+      const c=state.cropper; if(!c||!state.draft)return;
+      const out=document.createElement('canvas'); out.width=320; out.height=320;
+      const ctx=out.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,320,320);
+      const s=c.baseScale*c.zoom*(320/c.boxSize), w=c.img.width*s, h=c.img.height*s;
+      ctx.drawImage(c.img,(320-w)/2,(320-h)/2,w,h);
+      let q=0.82, url=out.toDataURL('image/jpeg',q);
+      state.draft.photo=url; state.draft.photoSizeKb=Math.max(1,Math.round(url.length*0.75/1024));
+      document.getElementById('modalRoot').innerHTML='';
+      refreshActiveForm();
+      showToast(`Photo ready (${state.draft.photoSizeKb} KB)`);
+    }
+
+    function openLightbox(src,name){
+      document.getElementById('modalRoot').innerHTML=`
+        <div class="fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4" onclick="if(event.target===this)this.remove()">
+          <div class="max-w-sm w-full space-y-3 text-center">
+            <img src="${src}" class="w-full rounded-2xl shadow-2xl"/>
+            <a href="${src}" download="${esc(name)}.jpg" class="inline-block px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold">Download Photo</a>
+          </div>
+        </div>
+      `;
+    }
+
+    // Self-Update Link Share Modal (Links to index.html#member=<id>)
+    function openShareModal(memberId){
+      const m=state.hub.members.find(x=>x.id===memberId); if(!m)return;
+      const shareUrl=`${window.location.origin}/index.html#member=${encodeURIComponent(m.id)}`;
+      const waMsg=encodeURIComponent(`Assalamu Alaikum ${m.name},\n\nPlease update your ${m.unit} Unit profile using this link:\n${shareUrl}`);
+      document.getElementById('modalRoot').innerHTML=`
+        <div class="fade-in fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" onclick="if(event.target===this)document.getElementById('modalRoot').innerHTML=''">
+          <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div class="flex justify-between"><div><h3 class="text-sm font-semibold">Member Self-Update Link</h3><p class="text-xs text-slate-500">${esc(m.name)} • ${esc(m.unit)}</p></div><button onclick="document.getElementById('modalRoot').innerHTML=''">✕</button></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono break-all">${esc(shareUrl)}</div>
+            <div class="space-y-2">
+              <a href="https://wa.me/91${cleanMobile(m.mobile)}?text=${waMsg}" target="_blank" class="block w-full py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold text-center">Send via WhatsApp</a>
+              <button type="button" onclick="copyTextToClipboard('${escJs(shareUrl)}')" class="w-full py-2.5 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer">Copy Link</button>
+              <button type="button" onclick="document.getElementById('modalRoot').innerHTML=''; state.standalone={active:true,memberId:'${escJs(m.id)}',isPreview:true}; state.draft=null; setScreen('standalone'); renderStandaloneMemberView();" class="w-full py-2.5 rounded-xl bg-slate-100 text-xs font-semibold cursor-pointer">Preview as Member</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStandaloneMemberView(){
+      const root=document.getElementById('standaloneRoot');
+      const target=state.hub.members.find(x=>x.id===state.standalone.memberId);
+      if(!target){ root.innerHTML=`<div class="min-h-screen flex items-center justify-center p-4"><div class="bg-white p-6 rounded-2xl border text-center space-y-3"><p class="text-sm font-semibold">Member link not found</p><button onclick="state.standalone.active=false; setScreen('dashboard'); renderAllViews();" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs">Back</button></div></div>`; return; }
+      if(!state.draft||state.draft.id!==target.id){ state.draft=JSON.parse(JSON.stringify(target)); if(!state.draft.committee)state.draft.committee=defaultCommittee(); }
+      root.innerHTML=`
+        <div class="min-h-screen bg-slate-50 py-6 px-4">
+          <div class="max-w-md mx-auto space-y-4">
+            ${state.standalone.isPreview?`<button onclick="state.standalone.active=false; state.draft=null; window.history.replaceState(null,'',window.location.pathname); setScreen('dashboard'); renderAllViews();" class="text-xs font-medium text-slate-500 hover:text-emerald-700 cursor-pointer">← Back to Admin Hub</button>`:''}
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div><h1 class="text-base font-semibold">${esc(state.draft.name)}</h1><p class="text-xs text-emerald-700 font-medium">${esc(state.draft.unit)} Unit</p></div>
+                <span id="completionBadgeSlot">${completionBadgeHTML(getCompletion(state.draft))}</span>
+              </div>
+              <div id="standaloneFormBody" class="px-5 py-4">${renderFormInnerHTML(state.draft)}</div>
+              <div class="px-5 py-3 border-t border-slate-100"><button onclick="saveDraftChanges(); showToast('Profile Saved');" class="w-full py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-semibold cursor-pointer">Save Profile</button></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openAddMemberModal(){
+      const units=Array.from(new Set([...DEFAULT_UNITS,...state.hub.members.map(m=>m.unit).filter(Boolean)]));
+      document.getElementById('modalRoot').innerHTML=`
+        <div class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" onclick="if(event.target===this)document.getElementById('modalRoot').innerHTML=''">
+          <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-3 shadow-2xl">
+            <h3 class="text-sm font-semibold">Add Member</h3>
+            <form onsubmit="submitAddMember(event)" class="space-y-3">
+              <input id="nmName" required placeholder="Full Name" class="w-full px-3 py-2 rounded-xl border text-sm"/>
+              <input id="nmMobile" required placeholder="10-digit Mobile" class="w-full px-3 py-2 rounded-xl border text-sm"/>
+              <select id="nmUnit" class="w-full px-3 py-2 rounded-xl border text-sm bg-white">${units.map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join('')}</select>
+              <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('modalRoot').innerHTML=''" class="px-3 py-2 rounded-xl border text-xs">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Add &amp; Open</button></div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+    function submitAddMember(e){
+      e.preventDefault();
+      const created={ id:`m-${Date.now()}`, name:document.getElementById('nmName').value.trim(), mobile:cleanMobile(document.getElementById('nmMobile').value), whatsapp:cleanMobile(document.getElementById('nmMobile').value), sameAsContact:true, unit:document.getElementById('nmUnit').value, hasCommittee:false, committee:defaultCommittee(), portalEdited:true };
+      state.hub.members.unshift(created);
+      syncHubToCloudAndLocal(true);
+      document.getElementById('modalRoot').innerHTML='';
+      renderMembersWorkspace();
+      openEditorDrawer(created.id);
+    }
+
+    function confirmClearAllMembers(){
+      if(!confirm('Remove all members from the workspace?')) return;
+      state.hub.members=[]; syncHubToCloudAndLocal(true); renderMembersWorkspace();
+    }
+    function exportMembersExcel(){
+      if(!window.XLSX || !state.hub.members.length) return;
+      const rows=state.hub.members.map(m=>({ Name:m.name, Mobile:m.mobile, Unit:m.unit, DOB:formatDateDDMMYYYY(m.dob), Age:m.age, Education:m.educationType, Course:m.course, Job:m.job, Stay:m.stayType, WhatsApp:m.sameAsContact?m.mobile:m.whatsapp, Instagram:m.instagram, Committee:getCommitteeBadges(m).join(' | '), Status:getCompletion(m).label }));
+      const ws=XLSX.utils.json_to_sheet(rows), wb=XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb,ws,'Members'); XLSX.writeFile(wb,'ssf-gudalur-members.xlsx');
+    }
+
+    // Excel Import Handler
+    document.getElementById('excelFileInput').addEventListener('change', async e=>{
+      const file=e.target.files?.[0]; if(!file||!window.XLSX)return;
+      const buf=await file.arrayBuffer();
+      const wb=XLSX.read(buf,{type:'array',cellDates:true});
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+      let added=0;
+      rows.forEach((r,i)=>{
+        const name=cleanMojibake(r['Name']||r['Full Name']||'');
+        const mobile=cleanMobile(r['Mobile']||r['Phone']||r['WhatsApp']||'');
+        if(!name&&!mobile)return;
+        const unit=cleanMojibake(r['Unit']||'Unassigned');
+        if(unit && !state.hub.units.includes(unit)) state.hub.units.push(unit);
+        state.hub.members.push({
+          id:`m-${Date.now()}-${i}`, name:name||'Unnamed', fatherName:cleanMojibake(r["Father's Name"]||''),
+          mobile, whatsapp:mobile, sameAsContact:true, dob:parseExcelDateToISO(r['DOB']), age:cleanMojibake(r['Age']),
+          unit, educationType:cleanMojibake(r['Education Type']), course:cleanMojibake(r['Course']),
+          institution:cleanMojibake(r['Institution']), job:cleanMojibake(r['Job']), jobLocation:cleanMojibake(r['Job Location']),
+          jobPlace:cleanMojibake(r['Job Place']), photo:'', stayType:'', currentStay:'', homeAvailability:[],
+          freeTime:[], weeklyOff:[], ambitions:[], skills:[], hasCommittee:false, committee:defaultCommittee(), portalEdited:false
+        });
+        added++;
+      });
+      e.target.value='';
+      syncHubToCloudAndLocal(true);
+      renderAllViews();
+      showToast(`${added} members imported`);
+    });
+
+    // Projects
+    function setProjectStatusFilter(s){ state.projectStatusFilter=s; document.querySelectorAll('.proj-status-btn').forEach(b=>b.className=b.dataset.pstatus===s?'proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white cursor-pointer':'proj-status-btn h-7 px-3 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer'); renderProjectsGrid(); }
+    function openProjectModal(id=''){ document.getElementById('pEditId').value=id; document.getElementById('projectModalTitle').textContent=id?'Edit Project':'Add Project'; document.getElementById('projectModal').classList.remove('hidden'); }
+    function closeProjectModal(){ document.getElementById('projectModal').classList.add('hidden'); }
+    function saveProjectSubmit(e){
+      e.preventDefault();
+      state.hub.projects.unshift({ id:`proj_${Date.now()}`, title:document.getElementById('pTitle').value.trim(), wing:document.getElementById('pWing').value, scope:document.getElementById('pScope').value, startDate:document.getElementById('pStartDate').value, endDate:document.getElementById('pEndDate').value, summary:document.getElementById('pSummary').value.trim(), completed:false });
+      closeProjectModal(); syncHubToCloudAndLocal(true); renderProjectsGrid();
+    }
+    function renderProjectsGrid(){
+      const grid=document.getElementById('projectsGrid'); if(!grid)return;
+      const list=state.hub.projects||[];
+      grid.innerHTML=list.length?list.map(p=>`<div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2"><h3 class="text-sm font-bold">${esc(p.title)}</h3><p class="text-xs text-emerald-700 font-semibold">${esc(p.wing||'Sector')} • ${esc(p.scope||'Sector')}</p><p class="text-xs text-slate-500">${esc(p.summary||'')}</p></div>`).join(''):`<div class="col-span-full py-10 text-center text-xs text-slate-500">No projects added yet.</div>`;
+    }
+
+    function renderCommitteeSummary(){
+      const el=document.getElementById('committeeSummaryRoot'); if(!el)return;
+      const list=(state.hub.members||[]).filter(m=>getCommitteeBadges(m).length>0);
+      el.innerHTML=list.length?`<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${list.map(m=>`<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between"><div><p class="text-sm font-bold">${esc(m.name)}</p><p class="text-xs text-slate-500">${esc(m.unit)}</p></div><div class="flex flex-wrap gap-1">${getCommitteeBadges(m).map(b=>`<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">${esc(b)}</span>`).join('')}</div></div>`).join('')}</div>`:`<p class="text-xs text-slate-500 text-center py-8">Assign committee responsibilities inside Member Workspace.</p>`;
+    }
+
+    function addNewUnit(e){ e.preventDefault(); const v=document.getElementById('newUnitInput').value.trim(); if(v&&!state.hub.units.includes(v)){ state.hub.units.push(v); document.getElementById('newUnitInput').value=''; syncHubToCloudAndLocal(true); renderAllViews(); } }
+    function renderUnitsManager(){
+      const el=document.getElementById('unitsManagerContainer'); if(!el)return;
+      el.innerHTML=(state.hub.units||[]).map(u=>`<div class="px-4 py-3 flex items-center justify-between bg-white"><span class="text-xs font-bold">${esc(u)}</span><span class="text-xs font-semibold text-emerald-700">${(state.hub.members||[]).filter(m=>m.unit===u).length} Members</span></div>`).join('');
+    }
+
+    // Message Hub
+    function setOutreachChannel(ch){ state.outreachChannel=ch; document.getElementById('outreachChannelBtn-whatsapp').className=ch==='whatsapp'?'px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-600 text-white cursor-pointer':'px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 cursor-pointer'; document.getElementById('outreachChannelBtn-instagram').className=ch==='instagram'?'px-2.5 py-1 rounded-md text-[11px] font-bold bg-pink-600 text-white cursor-pointer':'px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 cursor-pointer'; }
+    function insertVariable(t){ document.getElementById('outreachMessageInput').value+=t; updateOutreachPreview(); }
+    function formatOutreach(m){ return (document.getElementById('outreachMessageInput').value||'').replace(/\{name\}/gi,m?.name||'Member').replace(/\{unit\}/gi,m?.unit||'Gudalur Sector'); }
+    function updateOutreachPreview(){ const m=state.hub.members[0]||{name:'Salman',unit:'Gudalur Town'}; document.getElementById('outreachPreviewText').textContent=formatOutreach(m); }
+    function getFilteredOutreach(){
+      const u=document.getElementById('outreachUnitFilter').value, s=document.getElementById('outreachStayFilter').value, q=(document.getElementById('outreachSearchInput').value||'').toLowerCase();
+      return (state.hub.members||[]).filter(m=>(u==='ALL'||m.unit===u)&&(s==='ALL'||(s==='committee'?getCommitteeBadges(m).length>0:m.stayType===s))&&(!q||(m.name||'').toLowerCase().includes(q)));
+    }
+    function renderOutreachRecipients(){
+      const list=getFilteredOutreach();
+      document.getElementById('outreachRecipientCount').textContent=list.length;
+      document.getElementById('outreachRecipientsList').innerHTML=list.map(m=>`
+        <label class="px-5 py-3 flex items-center justify-between hover:bg-slate-50 cursor-pointer">
+          <div class="flex items-center gap-3"><input type="checkbox" ${state.outreachSelectedIds.includes(m.id)?'checked':''} onchange="const i=state.outreachSelectedIds.indexOf('${escJs(m.id)}'); if(i>=0)state.outreachSelectedIds.splice(i,1); else state.outreachSelectedIds.push('${escJs(m.id)}'); updateRapidQueueUI();" class="accent-emerald-600"/><div><p class="text-xs font-bold">${esc(m.name)}</p><p class="text-[11px] text-slate-500">${esc(m.unit)} • ${esc(m.whatsapp||m.mobile||'')}</p></div></div>
+        </label>
+      `).join('');
+      updateRapidQueueUI();
+    }
+    function selectAllFilteredOutreach(){ state.outreachSelectedIds=getFilteredOutreach().map(m=>m.id); renderOutreachRecipients(); }
+    function clearOutreachSelection(){ state.outreachSelectedIds=[]; state.outreachSentIds=[]; renderOutreachRecipients(); }
+    function skipRapidQueueCurrent(){ const p=state.hub.members.filter(m=>state.outreachSelectedIds.includes(m.id)&&!state.outreachSentIds.includes(m.id)); if(p.length){ state.outreachSentIds.push(p[0].id); updateRapidQueueUI(); } }
+    function updateRapidQueueUI(){
+      const sel=state.hub.members.filter(m=>state.outreachSelectedIds.includes(m.id));
+      const pend=sel.filter(m=>!state.outreachSentIds.includes(m.id));
+      document.getElementById('rapidQueueCounter').textContent=`${sel.length-pend.length} / ${sel.length}`;
+      document.getElementById('rapidSendNextBtn').disabled=!pend.length;
+      document.getElementById('rapidQueueCurrentBox').innerHTML=pend.length?`<strong>Next:</strong> ${esc(pend[0].name)} (${esc(pend[0].unit)})`:(sel.length?'✓ All done!':'Select members on the right to start.');
+    }
+    function sendRapidQueueCurrentAndNext(){
+      const pend=state.hub.members.filter(m=>state.outreachSelectedIds.includes(m.id)&&!state.outreachSentIds.includes(m.id)); if(!pend.length)return;
+      const t=pend[0]; state.outreachSentIds.push(t.id); const msg=formatOutreach(t);
+      if(state.outreachChannel==='instagram'){ navigator.clipboard?.writeText(msg); if(t.instagram)window.open(`https://instagram.com/${encodeURIComponent(t.instagram)}`,'_blank'); showToast('Copied for Instagram'); }
+      else { const d=cleanMobile(t.whatsapp||t.mobile); if(d)window.open(`https://wa.me/91${d}?text=${encodeURIComponent(msg)}`,'_blank'); }
+      updateRapidQueueUI();
+    }
+
+    // Schedules & Leader Accounts
+    function saveScheduleSubmit(e){ e.preventDefault(); state.hub.schedules.unshift({id:`sch_${Date.now()}`,title:document.getElementById('schTitle').value,date:document.getElementById('schDate').value,notes:document.getElementById('schNotes').value}); e.target.reset(); syncHubToCloudAndLocal(true); renderSchedulesList(); }
+    function renderSchedulesList(){ document.getElementById('schedulesListContainer').innerHTML=(state.hub.schedules||[]).map(s=>`<div class="p-4 flex justify-between"><div><p class="text-xs font-bold">${esc(s.title)}</p><p class="text-[11px] text-emerald-700">${esc(s.date)}</p><p class="text-xs text-slate-600">${esc(s.notes)}</p></div></div>`).join('')||'<p class="p-8 text-center text-xs text-slate-500">No active alerts.</p>'; }
+
+    function togglePortalUnitField(){ const r=document.getElementById('paRole').value; document.getElementById('paUnit').classList.toggle('hidden',r!=='unit'); document.getElementById('paWingWrapper').classList.toggle('hidden',r!=='wing'); }
+    function savePortalAccessSubmit(e){
+      e.preventDefault();
+      const role=document.getElementById('paRole').value;
+      const acc={ id:`ldr_${Date.now()}`, name:document.getElementById('paName').value.trim(), userId:document.getElementById('paUserId').value.trim(), password:document.getElementById('paPassword').value.trim(), role, unit:role==='unit'?document.getElementById('paUnit').value:'', wing:role==='wing'?document.getElementById('paWing').value:'', active:true, permissions:{ projects:document.getElementById('permProjects').checked, viewMembers:document.getElementById('permViewMembers').checked, outreach:document.getElementById('permOutreach').checked, schedules:document.getElementById('permSchedules').checked } };
+      state.hub.portalUsers.unshift(acc); e.target.reset(); syncHubToCloudAndLocal(true); renderPortalUsersList();
+    }
+    function renderPortalUsersList(){
+      document.getElementById('portalUsersListContainer').innerHTML=(state.hub.portalUsers||[]).map(u=>`<div class="p-4 flex items-center justify-between"><div><p class="text-sm font-bold">${esc(u.name)}</p><p class="text-xs text-slate-500">${esc(u.role.toUpperCase())} ${u.unit?'• '+esc(u.unit):''} • ID: <strong class="font-mono">${esc(u.userId)}</strong> • Pwd: <strong class="font-mono">${esc(u.password)}</strong></p></div><button onclick="state.hub.portalUsers=state.hub.portalUsers.filter(x=>x.id!=='${escJs(u.id)}'); syncHubToCloudAndLocal(true); renderPortalUsersList();" class="text-xs font-semibold text-rose-600 cursor-pointer">Delete</button></div>`).join('')||'<p class="p-8 text-center text-xs text-slate-500">No leader accounts yet.</p>';
+    }
+
+    window.addEventListener('DOMContentLoaded', async ()=>{
+      loadLocalHubState();
+      initFirebaseMaster();
+      window.addEventListener('click', ()=>{ if(state.headerMenuOpen){ state.headerMenuOpen=false; renderMembersWorkspace(); } });
+      if(window.location.hash.startsWith('#member=')){
+        state.standalone={ active:true, memberId:decodeURIComponent(window.location.hash.replace('#member=','')), isPreview:false };
+        setScreen('standalone'); renderStandaloneMemberView(); return;
+      }
+      if(auth){
+        auth.onAuthStateChanged(user=>{
+          if(user&&(user.email||'').toLowerCase()===SUPER_ADMIN_EMAIL.toLowerCase()){
+            state.currentUser=user; setScreen('dashboard');
+            document.getElementById('loggedInEmailDisplay').textContent=user.email;
+            renderAllViews(); switchView('projects');
+          } else { state.currentUser=null; setScreen('signin'); }
+          if(window.lucide) lucide.createIcons();
+        });
+      }
+    });
+  </script>
+</body>
+</html>
